@@ -30,10 +30,7 @@ Design every API for agents and people. Agents should be able to discover,
 understand and use it without human guidance.
 
 Anyone can sign up. Google is the first sign-in option.
-At sign-up, the app creates one private organization called “My organization”
-and makes the new user its owner.
-Before a rename, the API checks that the user owns the organization and
-that the client has permission to rename it.
+Each app supports users and organizations.
 
 ## The working example
 
