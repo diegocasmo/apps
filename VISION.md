@@ -26,8 +26,9 @@ Each app serves these paths on one host.
 The web app, MCP and direct clients use the same HTTP API for every product
 operation. Publish the API docs for people and agents.
 
-Anyone can sign up with Google. At sign-up, the app creates one private
-organization called “My organization” and makes the new user its owner.
+Anyone can sign up. Google is the first sign-in option.
+At sign-up, the app creates one private organization called “My organization”
+and makes the new user its owner.
 Before a rename, the API checks that the user owns the organization and
 that the client has permission to rename it.
 
