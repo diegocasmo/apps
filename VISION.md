@@ -1,52 +1,21 @@
 # Vision
 
-Keep independent products in one repository. Start each from a working
-example, share code and deploy each product independently.
+Keep one app per product in this repository so we can share fixes and deploy each app independently.
 
-## One app per product
+## What we share
 
-Each product is a Next.js app written in strict TypeScript. It has its own
-accounts, sessions, database and secrets. Signing up for one product gives
-you no access to another.
+Keep common behavior in shared packages and use the same versions of shared dependencies. Write one set of instructions that people and coding agents can follow regardless of the tools they use.
 
-Use pnpm and Turborepo to share packages and dependency versions. Keep common
-behavior in shared packages so a fix reaches every app that uses it.
+## What stays separate
 
-## One API for every client
+Each app has its own users, organizations, sessions, database and secrets. Access to one product grants no access to another.
 
-Each app serves these paths on one host.
+## How people and agents use each product
 
-| Path | Purpose |
-| --- | --- |
-| `/` | Public homepage with a product preview and sign-up. |
-| `/app` | Use the product in a browser. |
-| `/api/{version}` | Use the product directly over HTTP. |
-| `/mcp` | Use the product through the Model Context Protocol (MCP). |
+Give every product a public homepage and a fast, accessible web app that works on any screen.
 
-The web app, MCP and direct clients use the same HTTP API for every product
-operation.
+The web app, the Model Context Protocol (MCP) server and direct clients use the same versioned HTTP API for every product operation. Agents should be able to discover, understand and use the API without human guidance.
 
-Design every API for agents and people. Agents should be able to discover,
-understand and use it without human guidance.
+## How we start a product
 
-Anyone can sign up. Google is the first sign-in option.
-Each app supports users and organizations.
-
-## The working example
-
-Make the web app fast, accessible and easy to use on any screen.
-
-Deploy `apps/example` with real Google sign-in through Better Auth. Use
-Drizzle with PostgreSQL on PlanetScale and build the UI with shadcn/ui.
-Check builds, tests, types, lint and formatting in CI. Create new apps
-from the tested example without copying its secrets or data.
-
-Keep `AGENTS.md` short and link to shared docs. Prefer skills from package
-maintainers that work across coding tools. Evaluate guidance for Next.js,
-React performance and composition, Turborepo, Drizzle, web design and the AI SDK.
-
-## Later
-
-Invitations, other roles, more sign-in providers and billing can wait.
-Before choosing a payment provider, verify seller payouts in Panama and
-how well its tools work for agents.
+Start from a working example that we deploy and test like any other app. Reuse its code without copying its data or secrets.
