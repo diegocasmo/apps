@@ -1,21 +1,45 @@
 # Vision
 
-Keep one app per product in this repository so we can share fixes and deploy each app independently.
+Keep independent products in one repository. Start each from a working example, share fixes and deploy each product independently.
 
-## What we share
+## One app per product
 
-Keep common behavior in shared packages and use the same versions of shared dependencies. Write one set of instructions that people and coding agents can follow regardless of the tools they use.
+Each product is a Next.js app written in strict TypeScript. It has its own users, organizations, sessions, database and secrets. Signing up for one product gives you no access to another.
 
-## What stays separate
+Use pnpm and Turborepo to share packages and dependency versions. Keep common behavior in shared packages so a fix reaches every app that uses it.
 
-Each app has its own users, organizations, sessions, database and secrets. Access to one product grants no access to another.
+Use Better Auth for sign-in, Drizzle with PostgreSQL on PlanetScale for data and shadcn/ui for the web app. Make every app fast, accessible and easy to use on any screen.
 
-## How people and agents use each product
+## One API for every client
 
-Give every product a public homepage and a fast, accessible web app that works on any screen.
+Each app serves these paths on one host.
 
-The web app, the Model Context Protocol (MCP) server and direct clients use the same versioned HTTP API for every product operation. Agents should be able to discover, understand and use the API without human guidance.
+| Path | Purpose |
+| --- | --- |
+| `/` | Public homepage with a product preview and sign-up. |
+| `/app` | Use the product in a browser. |
+| `/api/{version}` | Use the product directly over HTTP. |
+| `/mcp` | Use the product through the Model Context Protocol (MCP). |
 
-## How we start a product
+The web app, MCP and direct clients use the same HTTP API for every product operation.
 
-Start from a working example that we deploy and test like any other app. Reuse its code without copying its data or secrets.
+Design every API for agents and people. Agents should be able to discover, understand and use it without human guidance.
+
+## The working example
+
+Deploy `apps/example` with real Google sign-in and a real database. Anyone can sign up. Google is the first sign-in option.
+
+Check builds, tests, types, lint and formatting in CI. Create new apps from the tested example without copying its secrets or data.
+
+Keep `AGENTS.md` short and link to shared docs. Prefer skills from package maintainers that work across coding tools.
+
+## Open questions
+
+- Where should we host the apps so each can deploy independently?
+- How should direct clients and MCP get permission to call the API on a user’s behalf?
+- Which tools should we use for linting, formatting, tests and dependency updates?
+- Which skills for Next.js, React, Turborepo, Drizzle, web design and the AI SDK add value beyond the package docs?
+
+## Later
+
+Invitations, other roles, more sign-in providers and billing can wait. Before choosing a payment provider, verify seller payouts in Panama and how well its tools work for agents.
