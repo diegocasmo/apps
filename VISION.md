@@ -20,7 +20,7 @@ Each app serves these paths on one host.
 | --- | --- |
 | `/` | Public homepage with a product preview and sign-up. |
 | `/app` | Use the product in a browser. |
-| `/api/v1` | Use the product directly over HTTP. |
+| `/api/{version}` | Use the product directly over HTTP. |
 | `/mcp` | Use the product through the Model Context Protocol (MCP). |
 
 The web app, MCP and direct clients use the same HTTP API for every product
