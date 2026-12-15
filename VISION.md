@@ -24,7 +24,10 @@ Each app serves these paths on one host.
 | `/mcp` | Use the product through the Model Context Protocol (MCP). |
 
 The web app, MCP and direct clients use the same HTTP API for every product
-operation. Publish the API docs for people and agents.
+operation.
+
+Design every API for agents and people. Agents should be able to discover,
+understand and use it without human guidance.
 
 Anyone can sign up. Google is the first sign-in option.
 At sign-up, the app creates one private organization called “My organization”
