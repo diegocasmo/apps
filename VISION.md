@@ -1,30 +1,51 @@
-- TypeScript fully with https://nextjs.org/
-- Uses pnpm and turborepo
-- PlanetScale DB
-- PostgreSQL
-- https://orm.drizzle.team/ for ORM (it has skills of its own)
-- Social sign on with Google (can be extended to more providers) with https://better-auth.com/docs/authentication/google
-- Users, organizations, user organizations
-- When a user signs up, an organization is automatically created for them, and
-they become their user organization owner
-- As a starting point, this is the only setup allowed, but long term, if needed,
-  this allows users to invite to their organizations with different roles
-(viewer, etc)
-- Indexes, associations, cascade delete, etc?
-- The app is API-first, everything is public, endpoints correctly versioned, and follows CRUD by default
-- MCP by default: https://better-auth.com/docs/plugins/mcp
-- The Web, MCP, and really any client, all consume the same API
-- UI Design system is https://ui.shadcn.com/
-- UI is fast, and responsive
-- Consider using (but deeply research if others might be best)
-    - https://www.skills.sh/vercel-labs/agent-skills/vercel-react-best-practices
-    - https://www.skills.sh/vercel-labs/agent-skills/vercel-composition-patterns
-    - https://www.skills.sh/vercel/turborepo/turborepo
-    - https://www.skills.sh/vercel/ai/ai-sdk
-    - https://www.skills.sh/vercel-labs/agent-skills/web-design-guidelines
-- Designed from the ground up to be consumed by users and agents (A11Y, UX, AX,
-etc)
-- CI setup to run tests, types, lint etc
-- linting with ???
-- tests with ??
-- renovate/dependabot
+# Vision
+
+Keep independent products in one repository. Start each from a working
+example, share code and deploy each product independently.
+
+## One app per product
+
+Each product is a Next.js app written in strict TypeScript. It has its own
+accounts, sessions, database and secrets. Signing up for one product gives
+you no access to another.
+
+Use pnpm and Turborepo to share packages and dependency versions. Keep common
+behavior in shared packages so a fix reaches every app that uses it.
+
+## One API for every client
+
+Each app serves these paths on one host.
+
+| Path | Purpose |
+| --- | --- |
+| `/` | Public homepage with a product preview and sign-up. |
+| `/app` | Use the product in a browser. |
+| `/api/v1` | Use the product directly over HTTP. |
+| `/mcp` | Use the product through the Model Context Protocol (MCP). |
+
+The web app, MCP and direct clients use the same HTTP API for every product
+operation. Publish the API docs for people and agents.
+
+Anyone can sign up with Google. At sign-up, the app creates one private
+organization called “My organization” and makes the new user its owner.
+Before a rename, the API checks that the user owns the organization and
+that the client has permission to rename it.
+
+## The working example
+
+Make the web app fast, accessible and easy to use on any screen.
+
+Deploy `apps/example` with real Google sign-in through Better Auth. Use
+Drizzle with PostgreSQL on PlanetScale and build the UI with shadcn/ui.
+Check builds, tests, types, lint and formatting in CI. Create new apps
+from the tested example without copying its secrets or data.
+
+Keep `AGENTS.md` short and link to shared docs. Prefer skills from package
+maintainers that work across coding tools. Evaluate guidance for Next.js,
+React performance and composition, Turborepo, Drizzle, web design and the AI SDK.
+
+## Later
+
+Invitations, other roles, more sign-in providers and billing can wait.
+Before choosing a payment provider, verify seller payouts in Panama and
+how well its tools work for agents.
