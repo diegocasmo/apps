@@ -1,0 +1,53 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      # The runner image ships its own Node, so fail if it wins over mise.toml.
+      - name: Use tools from mise.toml
+        run: |
+          test "$(command -v node)" = "$(mise which node)"
+          test "$(command -v pnpm)" = "$(mise which pnpm)"
+          node --version
+          pnpm --version
+      - id: install
+        run: pnpm install --frozen-lockfile
+      # Run every check after a good install so one failure doesn't hide the rest.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run format:check
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run lint
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run typecheck
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run test
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run build
+      # Checks must only report. A changed file means one wrote to the repo, like Next creating a missing tsconfig.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        name: No files changed
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
