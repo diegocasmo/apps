@@ -4,6 +4,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "devDependencies": {
+    "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

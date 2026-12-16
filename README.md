@@ -21,7 +21,7 @@ mise exec -- pnpm exec turbo --version
 
 ## Run the example
 
-From the repository root, copy the example's settings, start the [example](apps/example) and open [localhost:3001](http://localhost:3001).
+From the repository root, copy the example's settings, start the [example](apps/example) and open the Local URL it prints.
 
 ```sh
 test -e apps/example/.env.local || cp apps/example/.env.example apps/example/.env.local
