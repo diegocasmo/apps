@@ -11,4 +11,4 @@ about: Describe one outcome and how to verify it.
 
 ## How to verify
 
-<!-- What can someone check to know the task is done? -->
+<!-- Describe the check and the expected result. -->
