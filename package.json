@@ -2,7 +2,15 @@
   "name": "apps",
   "private": true,
   "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
   "devDependencies": {
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
     "turbo": "catalog:"
   }
 }

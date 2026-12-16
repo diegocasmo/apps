@@ -34,6 +34,18 @@ mise exec -- pnpm --filter @apps/example --fail-if-no-match run typecheck
 mise exec -- pnpm --filter @apps/example --fail-if-no-match run build
 ```
 
+## Lint and format
+
+[Oxlint](https://oxc.rs/docs/guide/usage/linter) lints and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) formats every app and shared package from the root. Both skip files in `.gitignore`, so keep generated output there.
+
+```sh
+mise exec -- pnpm run lint
+mise exec -- pnpm run format:check
+mise exec -- pnpm run format
+```
+
+To lint one app, pass its path: `mise exec -- pnpm run lint apps/example`.
+
 ## Check the workspace
 
 ```sh
