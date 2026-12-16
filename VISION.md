@@ -14,12 +14,12 @@ Use Better Auth for sign-in, Drizzle with PostgreSQL on PlanetScale for data and
 
 Each app serves these paths on one host.
 
-| Path | Purpose |
-| --- | --- |
-| `/` | Public homepage with a product preview and sign-up. |
-| `/app` | Use the product in a browser. |
-| `/api/{version}` | Use the product directly over HTTP. |
-| `/mcp` | Use the product through the Model Context Protocol (MCP). |
+| Path             | Purpose                                                   |
+| ---------------- | --------------------------------------------------------- |
+| `/`              | Public homepage with a product preview and sign-up.       |
+| `/app`           | Use the product in a browser.                             |
+| `/api/{version}` | Use the product directly over HTTP.                       |
+| `/mcp`           | Use the product through the Model Context Protocol (MCP). |
 
 The web app, MCP and direct clients use the same HTTP API for every product operation.
 
