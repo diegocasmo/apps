@@ -197,8 +197,6 @@ importers:
 
   apps/example: {}
 
-  packages/shared: {}
-
 packages:
 
   '@turbo/darwin-64@2.11.14':

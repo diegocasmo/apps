@@ -26,6 +26,6 @@ mise exec -- pnpm -r list --depth -1
 mise exec -- pnpm exec turbo ls
 ```
 
-Both lists should include `@apps/example` in `apps/example` and `@apps/shared` in `packages/shared`.
+Both lists should include `@apps/example` in `apps/example`. Place shared packages under `packages/`.
 
 Each app or shared package declares its own dependencies in its `package.json`. For a shared dependency, pin its version once in the catalog and use `catalog:` in each package that needs it.
