@@ -19,6 +19,21 @@ mise exec -- pnpm --version
 mise exec -- pnpm exec turbo --version
 ```
 
+## Run the example
+
+From the repository root, start the [example](apps/example) and open [localhost:3001](http://localhost:3001).
+
+```sh
+mise exec -- pnpm --filter @apps/example --fail-if-no-match run dev
+```
+
+To check types or build just the example, run the corresponding command from the root.
+
+```sh
+mise exec -- pnpm --filter @apps/example --fail-if-no-match run typecheck
+mise exec -- pnpm --filter @apps/example --fail-if-no-match run build
+```
+
 ## Check the workspace
 
 ```sh
