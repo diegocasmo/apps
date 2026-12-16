@@ -67,11 +67,11 @@ This builds every app. An app without a `build` script fails the run.
 
 ## CI
 
-[The Check workflow](.github/workflows/check.yml) runs on every pull request and push to `main`. It installs the tools from `mise.toml`, then runs format, lint, typecheck, test and build. It fails if any check changes a file.
+[The Check workflow](.github/workflows/check.yml) runs on every pull request and push to `main`.
 
 ## Dependency updates
 
-[Renovate](https://docs.renovatebot.com) proposes updates as pull requests, configured in [renovate.json](renovate.json). It covers the catalog, the tools in `mise.toml`, `packageManager` and the pinned actions. It waits until a release is at least 2 days old. Pull requests for Dependabot alerts skip this wait, but GitHub raises no alerts for actions pinned by SHA. Its dashboard issue lists pending updates. Merge each one by hand after `check` passes.
+[Renovate](https://docs.renovatebot.com) proposes dependency updates as pull requests. See [renovate.json](renovate.json).
 
 ## Check the workspace
 
