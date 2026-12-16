@@ -248,6 +248,9 @@ importers:
 
   apps/example:
     dependencies:
+      '@apps/env':
+        specifier: workspace:*
+        version: link:../../packages/env
       '@apps/example-lib':
         specifier: workspace:*
         version: link:../../packages/example-lib
@@ -279,6 +282,15 @@ importers:
       jsdom:
         specifier: 'catalog:'
         version: 31.3.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12))
+
+  packages/env:
+    devDependencies:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

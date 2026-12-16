@@ -21,9 +21,10 @@ mise exec -- pnpm exec turbo --version
 
 ## Run the example
 
-From the repository root, start the [example](apps/example) and open [localhost:3001](http://localhost:3001).
+From the repository root, copy the example's settings, start the [example](apps/example) and open the Local URL it prints.
 
 ```sh
+test -e apps/example/.env.local || cp apps/example/.env.example apps/example/.env.local
 mise exec -- pnpm --filter @apps/example --fail-if-no-match run dev
 ```
 
@@ -63,7 +64,11 @@ To test one workspace, name it: `mise exec -- pnpm --filter @apps/example-lib --
 mise exec -- pnpm run build
 ```
 
-This builds every app. An app without a `build` script fails the run.
+This builds every app with the safe values in its `.env.example`. An app without a `build` script or a `.env.example` fails the run.
+
+## Settings and secrets
+
+Each app reads its settings only in `src/env.ts`, using the checks in [packages/env](packages/env). Commit safe values to the app's `.env.example`. Keep real values in its `.env.local` locally and in its Vercel project when deployed.
 
 ## CI
 

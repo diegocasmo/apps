@@ -8,7 +8,7 @@
     "format:check": "oxfmt --check",
     "typecheck": "pnpm -r --filter \"./packages/*\" --fail-if-no-match exec tsc -p . && pnpm -r --filter \"./apps/*\" --fail-if-no-match exec pnpm run typecheck",
     "test": "pnpm -r --no-sort --no-bail --workspace-concurrency=1 exec vitest run",
-    "build": "pnpm -r --filter \"./apps/*\" --fail-if-no-match exec pnpm run build"
+    "build": "pnpm -r --filter \"./apps/*\" --fail-if-no-match exec pnpm --env-file=.env.example run build"
   },
   "devDependencies": {
     "oxfmt": "catalog:",

@@ -9,6 +9,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@apps/env": "workspace:*",
     "@apps/example-lib": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",
