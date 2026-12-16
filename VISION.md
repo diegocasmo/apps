@@ -29,7 +29,7 @@ Design every API for agents and people. Agents should be able to discover, under
 
 Deploy `apps/example` with real Google sign-in and a real database. Anyone can sign up. Google is the first sign-in option.
 
-Check builds, tests, types, lint and formatting in CI. Create new apps from the tested example without copying its secrets or data.
+Check builds, tests, types, lint and formatting in CI. Use Oxlint for lint, Oxfmt for formatting and Vitest for tests. Create new apps from the tested example without copying its secrets or data.
 
 Keep `AGENTS.md` short and link to shared docs. Prefer skills from package maintainers that work across coding tools.
 
@@ -37,7 +37,7 @@ Keep `AGENTS.md` short and link to shared docs. Prefer skills from package maint
 
 - Where should we host the apps so each can deploy independently?
 - How should direct clients and MCP get permission to call the API on a user’s behalf?
-- Which tools should we use for linting, formatting, tests and dependency updates?
+- Which tool should we use for dependency updates?
 - Which skills for Next.js, React, Turborepo, Drizzle, web design and the AI SDK add value beyond the package docs?
 
 ## Later
