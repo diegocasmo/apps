@@ -1,0 +1,14 @@
+node_modules/
+.turbo/
+
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+[._]*.sw[a-p]
+[._]sw[a-p]
+Session.vim
+Sessionx.vim
+.netrwhist
+*~
