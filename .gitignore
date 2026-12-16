@@ -1,5 +1,9 @@
 node_modules/
 .turbo/
+.next/
+next-env.d.ts
+/apps/example/AGENTS.md
+*.tsbuildinfo
 
 .DS_Store
 .AppleDouble
