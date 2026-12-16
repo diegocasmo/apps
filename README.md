@@ -46,6 +46,17 @@ mise exec -- pnpm run format
 
 To lint one app, pass its path: `mise exec -- pnpm run lint apps/example`.
 
+## Test and check types
+
+[Vitest](https://vitest.dev) runs the tests in each app and shared package. A workspace with no tests fails the run. Vitest doesn't check types, so run both.
+
+```sh
+mise exec -- pnpm run test
+mise exec -- pnpm run typecheck
+```
+
+To test one workspace, name it: `mise exec -- pnpm --filter @apps/example-lib --fail-if-no-match exec vitest run`.
+
 ## Check the workspace
 
 ```sh
@@ -53,6 +64,6 @@ mise exec -- pnpm -r list --depth -1
 mise exec -- pnpm exec turbo ls
 ```
 
-Both lists should include `@apps/example` in `apps/example`. Place shared packages under `packages/`.
+Both lists should include `@apps/example` in `apps/example` and `@apps/example-lib` in `packages/example-lib`. Place shared packages under `packages/`, using [example-lib](packages/example-lib) as the pattern: a `tsconfig.json` that extends [tsconfig.base.json](tsconfig.base.json), and at least one test.
 
 Each app or shared package declares its own dependencies in its `package.json`. For a shared dependency, pin its version once in the catalog and use `catalog:` in each package that needs it.
