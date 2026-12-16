@@ -10,6 +10,8 @@ Use pnpm and Turborepo to share packages and dependency versions. Keep common be
 
 Use Better Auth for sign-in, Drizzle with PostgreSQL on PlanetScale for data and shadcn/ui for the web app. Make every app fast, accessible and easy to use on any screen.
 
+Host each app as its own Vercel project, next to its PlanetScale database.
+
 ## One API for every client
 
 Each app serves these paths on one host.
@@ -35,7 +37,6 @@ Keep `AGENTS.md` short and link to shared docs. Prefer skills from package maint
 
 ## Open questions
 
-- Where should we host the apps so each can deploy independently?
 - How should direct clients and MCP get permission to call the API on a user’s behalf?
 - Which skills for Next.js, React, Turborepo, Drizzle, web design and the AI SDK add value beyond the package docs?
 
