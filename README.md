@@ -57,6 +57,18 @@ mise exec -- pnpm run typecheck
 
 To test one workspace, name it: `mise exec -- pnpm --filter @apps/example-lib --fail-if-no-match exec vitest run`.
 
+## Build
+
+```sh
+mise exec -- pnpm run build
+```
+
+This builds every app. An app without a `build` script fails the run.
+
+## CI
+
+[The Check workflow](.github/workflows/check.yml) runs on every pull request and push to `main`. It installs the tools from `mise.toml`, then runs format, lint, typecheck, test and build. It fails if any check changes a file.
+
 ## Check the workspace
 
 ```sh
