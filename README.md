@@ -70,6 +70,18 @@ This builds every app with the safe values in its `.env.example`. An app without
 
 Each app reads its settings only in `src/env.ts`, using the checks in [packages/env](packages/env). Commit safe values to the app's `.env.example`. Keep real values in its `.env.local` locally and in its Vercel project when deployed.
 
+## Database
+
+Each app has its own Neon Postgres database. The example's is `example_production`. To create one for a new app, in Vercel open Storage, create a Neon database on the Free plan named `<app>_production`, and skip connecting a project until the app is deployed. To connect locally, open the app's database in Vercel, copy `DATABASE_URL` from its `.env.local` tab and set it in the app's `.env.local`.
+
+To check which database the example reaches, start it and send a request to `/db-check` at the Local URL it prints. It works only in development.
+
+```sh
+curl -X POST <Local URL>/db-check
+```
+
+The `neon_project` it returns should match the Neon ID on the database's page in Vercel, and `database` should match the database name in `DATABASE_URL`.
+
 ## CI
 
 [The Check workflow](.github/workflows/check.yml) runs on every pull request and push to `main`.
