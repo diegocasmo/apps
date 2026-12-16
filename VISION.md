@@ -8,9 +8,9 @@ Each product is a Next.js app written in strict TypeScript. It has its own users
 
 Use pnpm and Turborepo to share packages and dependency versions. Keep common behavior in shared packages so a fix reaches every app that uses it.
 
-Use Better Auth for sign-in, Drizzle with PostgreSQL on PlanetScale for data and shadcn/ui for the web app. Make every app fast, accessible and easy to use on any screen.
+Use Better Auth for sign-in, Drizzle with PostgreSQL on Neon for data and shadcn/ui for the web app. Make every app fast, accessible and easy to use on any screen.
 
-Host each app as its own Vercel project, next to its PlanetScale database.
+Host each app as its own Vercel project, next to its Neon database, created through Vercel.
 
 ## One API for every client
 

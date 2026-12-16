@@ -1,6 +1,8 @@
 import "server-only";
-import { origin } from "@apps/env";
+import { origin, postgresUrl, read } from "@apps/env";
 
 export const env = {
-  appOrigin: origin("APP_ORIGIN", process.env.APP_ORIGIN),
+  appOrigin: read("APP_ORIGIN", process.env.APP_ORIGIN, origin),
+  // Read on first query, so builds and CI run without a database.
+  databaseUrl: () => read("DATABASE_URL", process.env.DATABASE_URL, postgresUrl),
 };

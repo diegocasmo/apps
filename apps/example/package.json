@@ -9,11 +9,13 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@apps/db": "workspace:*",
     "@apps/env": "workspace:*",
     "@apps/example-lib": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "server-only": "catalog:"
   },
   "devDependencies": {
     "@testing-library/dom": "catalog:",
