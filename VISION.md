@@ -37,7 +37,6 @@ Keep `AGENTS.md` short and link to shared docs. Prefer skills from package maint
 
 - Where should we host the apps so each can deploy independently?
 - How should direct clients and MCP get permission to call the API on a user’s behalf?
-- Which tool should we use for dependency updates?
 - Which skills for Next.js, React, Turborepo, Drizzle, web design and the AI SDK add value beyond the package docs?
 
 ## Later

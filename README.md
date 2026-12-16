@@ -67,7 +67,11 @@ This builds every app. An app without a `build` script fails the run.
 
 ## CI
 
-[The Check workflow](.github/workflows/check.yml) runs on every pull request and push to `main`. It installs the tools from `mise.toml`, then runs format, lint, typecheck, test and build. It fails if any check changes a file.
+[The Check workflow](.github/workflows/check.yml) runs on every pull request and push to `main`.
+
+## Dependency updates
+
+[Renovate](https://docs.renovatebot.com) proposes dependency updates as pull requests. See [renovate.json](renovate.json).
 
 ## Check the workspace
 
