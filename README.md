@@ -19,20 +19,20 @@ mise exec -- pnpm --version
 mise exec -- pnpm exec turbo --version
 ```
 
-## Run the example
+## Run an app
 
-From the repository root, copy the example's settings, start the [example](apps/example) and open the Local URL it prints.
+Replace `<app>` with a folder in `apps/`, such as `example`. From the repository root, copy the app's settings, start it and open the Local URL it prints.
 
 ```sh
-test -e apps/example/.env.local || cp apps/example/.env.example apps/example/.env.local
-mise exec -- pnpm --filter @apps/example --fail-if-no-match run dev
+test -e apps/<app>/.env.local || cp apps/<app>/.env.example apps/<app>/.env.local
+mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run dev
 ```
 
-To check types or build just the example, run the corresponding command from the root.
+To check types or build one app, run the corresponding command from the root.
 
 ```sh
-mise exec -- pnpm --filter @apps/example --fail-if-no-match run typecheck
-mise exec -- pnpm --filter @apps/example --fail-if-no-match run build
+mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run typecheck
+mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run build
 ```
 
 ## Lint and format
@@ -45,7 +45,7 @@ mise exec -- pnpm run format:check
 mise exec -- pnpm run format
 ```
 
-To lint one app, pass its path: `mise exec -- pnpm run lint apps/example`.
+To lint one app, pass its path: `mise exec -- pnpm run lint apps/<app>`.
 
 ## Test and check types
 
@@ -56,7 +56,7 @@ mise exec -- pnpm run test
 mise exec -- pnpm run typecheck
 ```
 
-To test one workspace, name it: `mise exec -- pnpm --filter @apps/example-lib --fail-if-no-match exec vitest run`.
+To test one workspace, pass its folder: `mise exec -- pnpm --filter ./packages/example-lib --fail-if-no-match exec vitest run`.
 
 ## Build
 
@@ -72,15 +72,7 @@ Each app reads its settings only in `src/env.ts`, using the checks in [packages/
 
 ## Database
 
-Each app has its own Neon Postgres database. The example's is `example_production`. To create one for a new app, in Vercel open Storage, create a Neon database on the Free plan named `<app>_production`, and skip connecting a project until the app is deployed. To connect locally, open the app's database in Vercel, copy `DATABASE_URL` from its `.env.local` tab and set it in the app's `.env.local`.
-
-To check which database the example reaches, start it and send a request to `/db-check` at the Local URL it prints. It works only in development.
-
-```sh
-curl -X POST <Local URL>/db-check
-```
-
-The `neon_project` it returns should match the Neon ID on the database's page in Vercel, and `database` should match the database name in `DATABASE_URL`.
+Each app has its own Neon Postgres database, using the client in [packages/db](packages/db). To create one for a new app, in Vercel open Storage, create a Neon database on the Free plan named `<app>_production`, and skip connecting a project until the app is deployed. To connect locally, open the app's database in Vercel, copy `DATABASE_URL` from its `.env.local` tab and set it in the app's `.env.local`.
 
 ## CI
 
@@ -97,6 +89,6 @@ mise exec -- pnpm -r list --depth -1
 mise exec -- pnpm exec turbo ls
 ```
 
-Both lists should include `@apps/example` in `apps/example` and `@apps/example-lib` in `packages/example-lib`. Place shared packages under `packages/`, using [example-lib](packages/example-lib) as the pattern: a `tsconfig.json` that extends [tsconfig.base.json](tsconfig.base.json), and at least one test.
+Both lists should include every folder in `apps/` and `packages/`. Place shared packages under `packages/`, using [example-lib](packages/example-lib) as the pattern: a `tsconfig.json` that extends [tsconfig.base.json](tsconfig.base.json), and at least one test.
 
 Each app or shared package declares its own dependencies in its `package.json`. For a shared dependency, pin its version once in the catalog and use `catalog:` in each package that needs it.
