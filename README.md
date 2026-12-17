@@ -4,14 +4,15 @@ One [pnpm workspace](https://pnpm.io/workspaces) for independent apps and shared
 
 ## Set up
 
-Install [mise](https://mise.jdx.dev/getting-started.html) and run these commands from the repository root. No global Node.js, pnpm or Turbo installation is needed.
+Install [mise](https://mise.jdx.dev/getting-started.html) and run these commands from the repository root. No global Node.js, pnpm, Turbo or PostgreSQL installation is needed. On a minimal Ubuntu, first install `libatomic1`, which Node.js needs.
 
 ```sh
 mise install
 mise exec -- pnpm install --frozen-lockfile
+mise exec -- pnpm run db:start
 ```
 
-[mise.toml](mise.toml) pins Node.js and pnpm. The [pnpm catalog](pnpm-workspace.yaml) pins Turbo. Check the installed versions with these commands.
+[mise.toml](mise.toml) pins Node.js, pnpm and PostgreSQL. The [pnpm catalog](pnpm-workspace.yaml) pins Turbo. Check the installed versions with these commands.
 
 ```sh
 mise exec -- pnpm exec node --version
@@ -72,7 +73,34 @@ Each app reads its settings only in `src/env.ts`, using the checks in [packages/
 
 ## Database
 
-Each app has its own Neon Postgres database, using the client in [packages/db](packages/db). To create one for a new app, in Vercel open Storage, create a Neon database on the Free plan named `<app>_production`, and skip connecting a project until the app is deployed. To connect locally, open the app's database in Vercel, copy `DATABASE_URL` from its `.env.local` tab and set it in the app's `.env.local`.
+Each app has its own PostgreSQL database, using the client in [packages/db](packages/db). Locally, `db:start` runs the PostgreSQL version pinned in `mise.toml` on `127.0.0.1:5433`, shared by every worktree of the repository, and creates a `<app>_development` database for each app. Its settings are in the app's `.env.example`. `db:stop` stops it. Keep the pin equal to the production version.
+
+In production, each app has its own Neon database, created in Vercel under Storage on the Free plan, named `<app>_production` and connected to the app's Vercel project when it is deployed.
+
+### Schema changes
+
+Define an app's tables in its `src/schema.ts`. Generate a migration from it, then apply it to the app's local database:
+
+```sh
+mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run db:generate
+mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run db:migrate
+```
+
+`db:migrate` reads the database only from the app's `.env.local`, and refuses any host but `127.0.0.1`. To migrate production, copy `DATABASE_URL_UNPOOLED` from the database's `.env.local` tab in Vercel into `apps/<app>/.env.migrate`, which git ignores, then run:
+
+```sh
+mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run db:migrate:production
+```
+
+Both print the database before they change it. Rules:
+
+- Commit each generated migration with the schema change. Never edit a migration that has been applied anywhere; add a new one.
+- Migrate production from an up-to-date `main`. Merge a migration in its own pull request, migrate, then merge the code that needs it, so the running app never sees a missing table or column.
+- Keep each change additive: add a column as nullable or with a default, backfill it, and add constraints or remove old columns in later migrations once no code needs them.
+- Run one migration at a time per database.
+- A failed run applies none of its pending migrations. If no other database has applied the failed migration, delete it, fix the schema and generate it again. Otherwise fix the data that made it fail and run it again.
+- A migration older than the last one applied to a database is refused. Delete it and generate it again on top of the newer ones.
+- If a migration damages data, restore the database from Neon's history, within the limits of [its plan](https://neon.com/docs/introduction/plans).
 
 ## CI
 

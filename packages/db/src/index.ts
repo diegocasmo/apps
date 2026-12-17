@@ -6,7 +6,8 @@ export function createDb(databaseUrl: string) {
   const url = URL.parse(databaseUrl);
   if (!url) throw new Error("Invalid database URL");
   // Vercel's URL says sslmode=require, which pg 9 will downgrade to skip certificate checks.
-  url.searchParams.set("sslmode", "verify-full");
+  // The local server from db:start has no TLS and listens only on this machine.
+  if (url.hostname !== "127.0.0.1") url.searchParams.set("sslmode", "verify-full");
   // pg ignores channel_binding in the URL and only honors this option.
   const pool = new Pool({ connectionString: url.href, enableChannelBinding: true });
   // A dropped idle connection emits "error", and Node exits on an unhandled one.

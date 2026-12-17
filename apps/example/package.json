@@ -6,7 +6,10 @@
     "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node node_modules/@apps/db/src/migrate.ts development",
+    "db:migrate:production": "node node_modules/@apps/db/src/migrate.ts production"
   },
   "dependencies": {
     "@apps/db": "workspace:*",
