@@ -7,18 +7,20 @@
     "lint": "oxlint && node scripts/no-javascript.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "typecheck": "pnpm -r --filter \"./packages/*\" --fail-if-no-match exec tsc -p . && pnpm -r --filter \"./apps/*\" --fail-if-no-match exec pnpm run typecheck",
+    "typecheck": "tsc -p . && pnpm -r --filter \"./packages/*\" --fail-if-no-match exec tsc -p . && pnpm -r --filter \"./apps/*\" --fail-if-no-match exec pnpm run typecheck",
     "test": "pnpm run db:start && { pnpm -r --filter \"./packages/*\" --no-sort --no-bail --workspace-concurrency=1 exec vitest run; packages=$?; pnpm -r --filter \"./apps/*\" --fail-if-no-match --no-sort --no-bail --workspace-concurrency=1 exec vitest run && exit $packages; }",
     "build": "pnpm -r --filter \"./apps/*\" --fail-if-no-match exec pnpm --env-file=.env.example run build",
     "db:start": "scripts/db.sh start",
     "db:stop": "scripts/db.sh stop"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
     "drizzle-kit": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "turbo": "catalog:",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

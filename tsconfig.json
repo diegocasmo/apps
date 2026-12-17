@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  // Node runs root scripts directly, stripping types without a build step, so check them by its rules.
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
+  },
+  // A ** pattern skips dot-folders.
+  "include": [".github/**/*", "**/*"],
+  "exclude": ["apps", "packages"]
+}
