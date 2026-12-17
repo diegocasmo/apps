@@ -61,14 +61,11 @@ Each app signs people in with Google through [Better Auth](https://better-auth.c
 
 ## HTTP API
 
-Each app will serve its product operations at `/api/v1`. [packages/api](packages/api) defines their contract as code: one [Hono route](https://hono.dev/examples/zod-openapi) per operation sets its method, path, request, responses and examples. The OpenAPI document is generated from those routes, and its committed copy, `src/openapi.json`, shows every contract change in review. Handlers attach to the same routes.
+Each app serves its product operations under `/api/{version}`. [packages/api](packages/api) defines them as code: each [Hono route](https://hono.dev/examples/zod-openapi) sets its method, path, request, responses and examples, and the OpenAPI document is generated from those routes. Its committed copy, `src/openapi.json`, shows every contract change in review.
 
-- Check in this order: 401 for missing or invalid credentials, with a `WWW-Authenticate: Bearer` challenge; then 400, 415 or 422 for the body, which Hono validates before the handler runs; then 404 for any ID that isn't one of the caller's organizations, malformed or missing IDs included.
-- Hono's defaults don't meet this contract: it answers validation errors with 400 and plain JSON, and its media check accepts any JSON type. The app that attaches the handlers maps them to the statuses and problem bodies in the contract, and accepts only `application/merge-patch+json` for a PATCH body.
-- Answer an unsupported method with 405 and an `Allow` header, which Next.js's default 405 leaves out.
-- Send `Cache-Control: no-store` on every response.
 - Return each error as `application/problem+json` whose `detail` tells the caller, often an agent, how to recover.
-- Keep compatible changes in v1: new response fields, new optional request fields, new operations and new error statuses. Clients ignore fields they don't know and handle a status they don't know by its class. Any other change, such as removing, renaming or retyping a field, adding a required one or changing a rule, goes to `/api/v2` while v1 keeps running.
+- Send `Cache-Control: no-store` on every response.
+- Within a version, add only response fields, optional request fields, operations and error statuses. Any other change goes to a new version while the old one keeps running.
 
 ## Dependency updates
 

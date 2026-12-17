@@ -15,9 +15,9 @@ export const organization = z
   .looseObject({ id, name: organizationName })
   .meta({ id: "Organization", example: { id: exampleId, name: "Acme" } })
 
-export const organizationPatch = z
+export const organizationUpdate = z
   .strictObject({ name: organizationName })
-  .meta({ id: "OrganizationPatch", example: { name: "Acme Labs" } })
+  .meta({ id: "OrganizationUpdate", example: { name: "Acme Labs" } })
 
 const organizationList = z
   .looseObject({
@@ -73,21 +73,15 @@ export const getOrganization = createRoute({
   },
 })
 
-export const renameOrganization = createRoute({
-  operationId: "renameOrganization",
-  method: "patch",
+export const updateOrganization = createRoute({
+  operationId: "updateOrganization",
+  method: "put",
   path: "/organizations/{id}",
-  summary: "Rename one of the caller's organizations",
-  description: "The ID stays the same.",
-  request: {
-    params,
-    body: {
-      required: true,
-      content: { "application/merge-patch+json": { schema: organizationPatch } },
-    },
-  },
+  summary: "Update one of the caller's organizations",
+  description: "Send every editable field. The ID stays the same.",
+  request: { params, body: { required: true, content: json(organizationUpdate) } },
   responses: {
-    200: { description: "The renamed organization", headers: noStore, content: json(organization) },
+    200: { description: "The updated organization", headers: noStore, content: json(organization) },
     400: problemResponse(
       "The body isn't valid JSON",
       problem(400, 'Send a JSON object such as {"name": "Acme Labs"}.'),
@@ -95,15 +89,14 @@ export const renameOrganization = createRoute({
     401: unauthenticated,
     404: notFound,
     415: problemResponse(
-      "The body has the wrong media type",
-      problem(415, "Send the body with Content-Type: application/merge-patch+json."),
-      { "Accept-Patch": z.literal("application/merge-patch+json") },
+      "The body isn't JSON",
+      problem(415, "Send the body with Content-Type: application/json."),
     ),
     422: problemResponse(
-      "The name breaks a rule, or the body has a field other than name",
+      "A field breaks a rule, or the body has a field that isn't editable",
       problem(422, "Send only name, with 1 to 100 characters after trimming."),
     ),
   },
 })
 
-export const organizationRoutes = [listOrganizations, getOrganization, renameOrganization]
+export const organizationRoutes = [listOrganizations, getOrganization, updateOrganization]

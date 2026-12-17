@@ -97,7 +97,7 @@
         ],
         "additionalProperties": {}
       },
-      "OrganizationPatch": {
+      "OrganizationUpdate": {
         "type": "object",
         "properties": {
           "name": {
@@ -281,10 +281,10 @@
           }
         }
       },
-      "patch": {
-        "operationId": "renameOrganization",
-        "summary": "Rename one of the caller's organizations",
-        "description": "The ID stays the same.",
+      "put": {
+        "operationId": "updateOrganization",
+        "summary": "Update one of the caller's organizations",
+        "description": "Send every editable field. The ID stays the same.",
         "parameters": [
           {
             "schema": {
@@ -300,16 +300,16 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/merge-patch+json": {
+            "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrganizationPatch"
+                "$ref": "#/components/schemas/OrganizationUpdate"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The renamed organization",
+            "description": "The updated organization",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -415,22 +415,13 @@
             }
           },
           "415": {
-            "description": "The body has the wrong media type",
+            "description": "The body isn't JSON",
             "headers": {
               "Cache-Control": {
                 "schema": {
                   "type": "string",
                   "enum": [
                     "no-store"
-                  ]
-                },
-                "required": true
-              },
-              "Accept-Patch": {
-                "schema": {
-                  "type": "string",
-                  "enum": [
-                    "application/merge-patch+json"
                   ]
                 },
                 "required": true
@@ -441,7 +432,7 @@
                 "example": {
                   "title": "Unsupported Media Type",
                   "status": 415,
-                  "detail": "Send the body with Content-Type: application/merge-patch+json."
+                  "detail": "Send the body with Content-Type: application/json."
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
@@ -450,7 +441,7 @@
             }
           },
           "422": {
-            "description": "The name breaks a rule, or the body has a field other than name",
+            "description": "A field breaks a rule, or the body has a field that isn't editable",
             "headers": {
               "Cache-Control": {
                 "schema": {
