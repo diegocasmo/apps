@@ -2,8 +2,12 @@
   "name": "@apps/db",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./src/config.ts"
+  },
   "dependencies": {
+    "@apps/env": "workspace:*",
     "drizzle-orm": "catalog:",
     "pg": "catalog:"
   },
