@@ -63,9 +63,7 @@ Each app signs people in with Google through [Better Auth](https://better-auth.c
 
 Each app serves its operations under `/api/{version}`. Each operation is a [Hono route](https://hono.dev/examples/zod-openapi) that sets its method, path, request, responses and examples, and the OpenAPI document is generated from those routes. Operations every app shares, such as organizations, live with their handlers in [packages/api](packages/api), whose committed `src/openapi.json` shows every contract change in review. Operations specific to one product live in that app.
 
-- Return each error as `application/problem+json` whose `detail` tells the caller, often an agent, how to recover.
-- Send `Cache-Control: no-store` on every response.
-- Within a version, add only response fields, optional request fields, operations and error statuses. Any other change goes to a new version while the old one keeps running.
+Within a version, add only response fields, optional request fields, operations and error statuses. Any other change goes to a new version while the old one keeps running.
 
 ## Dependency updates
 

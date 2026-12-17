@@ -10,8 +10,7 @@ const statusTitles = {
 
 type ProblemStatus = keyof typeof statusTitles
 
-// RFC 9457 with the default type, about:blank: the status alone says what went wrong,
-// and detail tells the caller, often an agent, how to recover.
+// RFC 9457 with the default type, about:blank: the status alone says what went wrong.
 const problemDetails = z
   .looseObject({
     title: z.string(),
@@ -20,12 +19,15 @@ const problemDetails = z
   })
   .meta({ id: "Problem" })
 
+// Write detail as the next step that lets the caller, often an agent, recover.
 export const problem = (status: ProblemStatus, detail: string) => ({
   title: statusTitles[status],
   status,
   detail,
 })
 
+// Every response holds one owner's data, and shared caches only skip responses to
+// requests with an Authorization header, not cookie-authenticated ones.
 export const noStore = z.object({ "Cache-Control": z.literal("no-store") })
 
 export const problemResponse = (
