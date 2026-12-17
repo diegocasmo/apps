@@ -39,6 +39,8 @@ Each app reads its settings only in `src/env.ts`, using the checks in [packages/
 
 Each app has its own PostgreSQL database, using the client in [packages/db](packages/db). `db:start` runs the PostgreSQL pinned in `mise.toml`, shared by every worktree, with a database for each app that its `.env.example` points to. Keep the pin equal to production's version. In production, each app uses its own Neon database, created in Vercel under Storage and connected to the app's Vercel project.
 
+The root `test` script runs `db:start` first. [A shared setup file](packages/db/src/test-database.ts) gives each test file its own empty, migrated database there and refuses any other database while tests run. An app with migrations adds `setupFiles: ["@apps/db/test-database"]` to its `vitest.config.ts`.
+
 To change an app's tables, edit its `src/schema.ts`, run its `db:generate` script, commit the migration it writes and run `db:migrate`. Both use [the shared Drizzle config](packages/db/src/config.ts).
 
 - Never edit a migration that has been applied anywhere; add a new one.

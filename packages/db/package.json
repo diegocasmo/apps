@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./config": "./src/config.ts"
+    "./config": "./src/config.ts",
+    "./test-database": "./src/test-database.ts"
   },
   "dependencies": {
     "@apps/env": "workspace:*",

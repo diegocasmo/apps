@@ -11,7 +11,12 @@
   },
   "overrides": [
     {
-      "files": ["apps/*/src/env.ts", "packages/db/src/config.ts"],
+      "files": [
+        "apps/*/src/env.ts",
+        "packages/db/src/config.ts",
+        "packages/db/src/index.ts",
+        "packages/db/src/test-database.ts"
+      ],
       "rules": {
         "node/no-process-env": "off"
       }
