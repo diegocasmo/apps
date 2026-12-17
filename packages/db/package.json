@@ -2,9 +2,6 @@
   "name": "@apps/db",
   "private": true,
   "type": "module",
-  "scripts": {
-    "db:generate": "drizzle-kit generate --dialect postgresql --schema test/schema.ts"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./config": "./src/config.ts",
