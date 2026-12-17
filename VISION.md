@@ -34,13 +34,14 @@ Deploy `apps/example` with real Google sign-in and a real database. Anyone can s
 
 Check builds, tests, types, lint and formatting in CI. Use Oxlint for lint, Oxfmt for formatting and Vitest for tests. Create new apps from the tested example without copying its secrets or data.
 
-Keep `AGENTS.md` short and link to shared docs. Prefer skills from package maintainers that work across coding tools.
+Keep `AGENTS.md` short and link to shared docs. Point agents to the docs that ship inside installed packages, like the Next.js block that `next dev` writes into each app's `AGENTS.md`. Consider a skill for a workflow we repeat, or one from the maintainers of a package we use. Add it only if it covers what the package's docs don't or stops a mistake agents keep making. Keep skills in `.agents/skills`, link `.claude/skills` to it so Claude Code and Codex share one copy, and lock skills from other repositories in `skills-lock.json`.
 
 ## Open questions
 
 - How should direct clients and MCP get permission to call the API on a user’s behalf?
-- Which skills for Next.js, React, Turborepo, Drizzle, web design and the AI SDK add value beyond the package docs?
 
 ## Later
+
+Add maintainer guidance once its package is in use: Drizzle's skill with drizzle-kit 1.0, shadcn/ui's skill with shadcn/ui, the AI SDK's skill with the AI SDK and Turborepo's `agentGuidance` once scripts run `turbo`. Revisit the React, web design, Better Auth and Neon skills when agents keep making the same mistakes there.
 
 Invitations, other roles, more sign-in providers and billing can wait. Before choosing a payment provider, verify seller payouts in Panama and how well its tools work for agents.
