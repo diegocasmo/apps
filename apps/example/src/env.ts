@@ -1,5 +1,5 @@
-import "server-only";
-import { origin, postgresUrl, read, secret, text } from "@apps/env";
+import "server-only"
+import { origin, postgresUrl, read, secret, text } from "@apps/env"
 
 export const env = {
   appOrigin: read("APP_ORIGIN", process.env.APP_ORIGIN, origin),
@@ -10,4 +10,4 @@ export const env = {
     clientId: read("GOOGLE_CLIENT_ID", process.env.GOOGLE_CLIENT_ID, text),
     clientSecret: read("GOOGLE_CLIENT_SECRET", process.env.GOOGLE_CLIENT_SECRET, text),
   }),
-};
+}

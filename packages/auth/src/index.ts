@@ -1,14 +1,14 @@
-import { betterAuth, type BetterAuthPlugin } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { nextCookies } from "better-auth/next-js";
-import * as schema from "./schema";
+import { betterAuth, type BetterAuthPlugin } from "better-auth"
+import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { nextCookies } from "better-auth/next-js"
+import * as schema from "./schema"
 
 export type AuthSettings = {
-  db: Parameters<typeof drizzleAdapter>[0];
-  baseURL: string;
-  secret: string;
-  google: { clientId: string; clientSecret: string };
-};
+  db: Parameters<typeof drizzleAdapter>[0]
+  baseURL: string
+  secret: string
+  google: { clientId: string; clientSecret: string }
+}
 
 // Better Auth finds an account by this pair and fails sign-in when two rows match,
 // but its own schema doesn't enforce it. Declared here so `auth:generate` keeps it.
@@ -17,7 +17,7 @@ const accountIdentity = {
   schema: {
     account: { fields: {}, indexes: [{ fields: ["providerId", "accountId"], unique: true }] },
   },
-} satisfies BetterAuthPlugin;
+} satisfies BetterAuthPlugin
 
 export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
   return betterAuth({
@@ -52,5 +52,5 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
     },
     // nextCookies must come last.
     plugins: [accountIdentity, nextCookies()],
-  });
+  })
 }

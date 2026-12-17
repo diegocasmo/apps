@@ -1,7 +1,7 @@
-import { getAuth } from "../../../../auth";
+import { getAuth } from "../../../../auth"
 
 function handle(request: Request) {
-  return getAuth().handler(request);
+  return getAuth().handler(request)
 }
 
-export { handle as GET, handle as POST };
+export { handle as GET, handle as POST }

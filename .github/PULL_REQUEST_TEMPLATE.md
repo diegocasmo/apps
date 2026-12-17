@@ -1,4 +1,5 @@
 <!-- Use plain English. Be concise. Cut anything that doesn't change the conclusion. -->
+<!-- Start the PR title with a lowercase type, like `docs: clarify setup`. -->
 
 ## Summary
 

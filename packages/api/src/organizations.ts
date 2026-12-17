@@ -1,9 +1,9 @@
-import { createRoute } from "@hono/zod-openapi";
-import { z } from "zod";
-import { problem, problemResponse, noStore } from "./http";
+import { createRoute } from "@hono/zod-openapi"
+import { z } from "zod"
+import { problem, problemResponse, noStore } from "./http"
 
-const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f";
-const id = z.uuid().meta({ example: exampleId });
+const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
+const id = z.uuid().meta({ example: exampleId })
 
 export const organizationName = z
   .string()
@@ -17,16 +17,16 @@ export const organizationName = z
   .meta({
     description: "No control characters. Trimmed, then 1 to 100 characters.",
     example: "Acme",
-  });
+  })
 
 // Loose, so adding a response field stays compatible for strict clients.
 export const organization = z
   .looseObject({ id, name: organizationName })
-  .meta({ id: "Organization", example: { id: exampleId, name: "Acme" } });
+  .meta({ id: "Organization", example: { id: exampleId, name: "Acme" } })
 
 export const organizationPatch = z
   .strictObject({ name: organizationName })
-  .meta({ id: "OrganizationPatch", example: { name: "Acme Labs" } });
+  .meta({ id: "OrganizationPatch", example: { name: "Acme Labs" } })
 
 const organizationList = z
   .looseObject({
@@ -36,23 +36,23 @@ const organizationList = z
       description: "Present when more items exist. GET this URL for the next page.",
     }),
   })
-  .meta({ id: "OrganizationList", example: { items: [{ id: exampleId, name: "Acme" }] } });
+  .meta({ id: "OrganizationList", example: { items: [{ id: exampleId, name: "Acme" }] } })
 
-const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } });
+const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } })
 
 const unauthenticated = problemResponse(
   "Unauthenticated",
   problem(401, "Sign in, or send a valid Bearer token in the Authorization header."),
   { "WWW-Authenticate": z.string().meta({ example: "Bearer" }) },
-);
+)
 
 const notFound = problemResponse(
   "No organization with this ID is yours. This includes IDs that don't exist.",
   problem(404, "No organization with this ID is yours. List yours with GET /api/v1/organizations."),
-);
+)
 
 // Any string, so a malformed ID gets the same 404 as an ID that isn't yours.
-const params = z.object({ id: z.string().meta({ format: "uuid", example: exampleId }) });
+const params = z.object({ id: z.string().meta({ format: "uuid", example: exampleId }) })
 
 export const listOrganizations = createRoute({
   operationId: "listOrganizations",
@@ -67,7 +67,7 @@ export const listOrganizations = createRoute({
     },
     401: unauthenticated,
   },
-});
+})
 
 export const getOrganization = createRoute({
   operationId: "getOrganization",
@@ -80,7 +80,7 @@ export const getOrganization = createRoute({
     401: unauthenticated,
     404: notFound,
   },
-});
+})
 
 export const renameOrganization = createRoute({
   operationId: "renameOrganization",
@@ -116,6 +116,6 @@ export const renameOrganization = createRoute({
       ),
     ),
   },
-});
+})
 
-export const organizationRoutes = [listOrganizations, getOrganization, renameOrganization];
+export const organizationRoutes = [listOrganizations, getOrganization, renameOrganization]

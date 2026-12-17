@@ -1,1 +1,1 @@
-export { default } from "../../vitest.apps.ts";
+export { default } from "../../vitest.apps.ts"
