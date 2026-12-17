@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "auth:generate": "auth generate --config src/generate.ts --output src/schema.ts --yes && node scripts/use-uuidv7.ts && pnpm --workspace-root run format"
+    "auth:generate": "auth generate --config src/generate.ts --output src/schema.ts --yes && node scripts/finish-schema.ts && pnpm --workspace-root run format"
   },
   "exports": {
     ".": "./src/index.ts",

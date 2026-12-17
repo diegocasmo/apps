@@ -1,7 +1,7 @@
 import { makeSignature } from "better-auth/crypto";
 import { handleOAuthUserInfo } from "better-auth/oauth2";
 import { count, sql } from "drizzle-orm";
-import { afterAll, beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import { GET, POST } from "./app/api/auth/[...all]/route";
 import { getAuth } from "./auth";
 import { getDb } from "./db";
@@ -9,8 +9,6 @@ import { env } from "./env";
 import { account, session, user, verification } from "./schema";
 
 const auth = getAuth();
-// Close the pool before the shared setup drops this file's database.
-afterAll(() => getDb().$client.end());
 
 function call(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
