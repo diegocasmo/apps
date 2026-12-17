@@ -59,6 +59,12 @@ Each app signs people in with Google through [Better Auth](https://better-auth.c
 
 [Google requires](https://developers.google.com/identity/protocols/oauth2/policies) a separate Google Cloud project for each deployment tier, and each product gets its own. Create its web client as [Better Auth describes](https://better-auth.com/docs/authentication/google), with `<origin>/api/auth/callback/google` as the redirect URI, and never add a local URL to a production project.
 
+## HTTP API
+
+Each app serves its operations under `/api/{version}`. Each operation is a [Hono route](https://hono.dev/examples/zod-openapi) that sets its method, path, request, responses and examples, and the OpenAPI document is generated from those routes. Operations every app shares, such as organizations, live with their handlers in [packages/api](packages/api), whose committed `src/openapi.json` shows every contract change in review. Operations specific to one product live in that app.
+
+Within a version, add only response fields, optional request fields, operations and error statuses. Any other change goes to a new version while the old one keeps running.
+
 ## Dependency updates
 
 [Renovate](https://docs.renovatebot.com) proposes dependency updates as pull requests. See [renovate.json](renovate.json).

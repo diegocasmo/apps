@@ -44,4 +44,4 @@ Keep `AGENTS.md` short and link to shared docs. Point agents to the docs that sh
 
 Add maintainer guidance once its package is in use: Drizzle's skill with drizzle-kit 1.0, shadcn/ui's skill with shadcn/ui, the AI SDK's skill with the AI SDK and Turborepo's `agentGuidance` once scripts run `turbo`. Revisit the React, web design, Better Auth and Neon skills when agents keep making the same mistakes there.
 
-Invitations, other roles, more sign-in providers and billing can wait. Before choosing a payment provider, verify seller payouts in Panama and how well its tools work for agents.
+Invitations, other roles, permission scopes for API clients, more sign-in providers and billing can wait. Before choosing a payment provider, verify seller payouts in Panama and how well its tools work for agents.

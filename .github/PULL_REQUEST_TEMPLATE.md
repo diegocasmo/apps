@@ -8,6 +8,7 @@
 ## Evidence
 
 <!-- Give the check or steps and what you observed. Say what you couldn't verify and why.
+For a runtime change, show it running in the app, such as requests and responses or a screenshot. Passing tests are not enough.
 Include a screenshot or recording when it helps show the change. -->
 
 <!-- If this PR resolves a known issue, end with `Closes #` immediately followed by the real issue number. Otherwise omit this line. Never leave a placeholder. -->
