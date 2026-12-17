@@ -1,3 +1,3 @@
 export function greeting(name: string): string {
-  return `Hello from ${name}`;
+  return `Hello from ${name}`
 }

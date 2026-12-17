@@ -1,1 +1,1 @@
-export { default } from "@apps/db/config";
+export { default } from "@apps/db/config"

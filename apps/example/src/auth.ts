@@ -1,9 +1,9 @@
-import "server-only";
-import { createAuth } from "@apps/auth";
-import { getDb } from "./db";
-import { env } from "./env";
+import "server-only"
+import { createAuth } from "@apps/auth"
+import { getDb } from "./db"
+import { env } from "./env"
 
-let auth: ReturnType<typeof createAuth> | undefined;
+let auth: ReturnType<typeof createAuth> | undefined
 
 export function getAuth() {
   auth ??= createAuth({
@@ -11,6 +11,6 @@ export function getAuth() {
     baseURL: env.appOrigin,
     secret: env.authSecret(),
     google: env.google(),
-  });
-  return auth;
+  })
+  return auth
 }

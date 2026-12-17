@@ -1,7 +1,7 @@
-"use client";
-import { createAuthClient } from "better-auth/client";
+"use client"
+import { createAuthClient } from "better-auth/client"
 
-const { signIn, signOut } = createAuthClient();
+const { signIn, signOut } = createAuthClient()
 
 export function SignIn({ email }: { email: string | undefined }) {
   if (!email) {
@@ -14,7 +14,7 @@ export function SignIn({ email }: { email: string | undefined }) {
           Sign in with Google
         </button>
       </p>
-    );
+    )
   }
   return (
     <p>
@@ -23,5 +23,5 @@ export function SignIn({ email }: { email: string | undefined }) {
         Sign out
       </button>
     </p>
-  );
+  )
 }
