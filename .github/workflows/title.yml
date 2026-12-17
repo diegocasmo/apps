@@ -1,0 +1,25 @@
+name: Title
+
+on:
+  pull_request:
+    # edited reruns the check when the title changes.
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  # Squash merging makes the PR title the commit on main.
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types="build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test"
+          if ! [[ $TITLE =~ ^($types)(\([a-z0-9-]+\))?!?:\ [^[:space:]] ]]; then
+            echo "Got: $TITLE"
+            echo "Use 'type(scope)!: summary', like 'docs: clarify setup'. The type is one of $types."
+            echo "Scope (lowercase letters, digits and dashes) and ! are optional. Put one space after the colon."
+            exit 1
+          fi
