@@ -8,6 +8,13 @@
       "when": 1797534841950,
       "tag": "0000_remarkable_fat_cobra",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797548305584,
+      "tag": "0001_fast_madame_hydra",
+      "breakpoints": true
     }
   ]
 }

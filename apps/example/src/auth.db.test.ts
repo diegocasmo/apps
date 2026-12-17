@@ -113,3 +113,17 @@ test("a new Google account never joins an existing user by email", async () => {
   })
   expect(result.error).toBe("account not linked")
 })
+
+test("no route deletes an account or organization, even when signed in", async () => {
+  const context = await auth.$context
+  const person = await context.internalAdapter.createUser(
+    { email: "a@example.com", name: "" },
+    { method: "admin" },
+  )
+  const { token } = await context.internalAdapter.createSession(person.id)
+  const cookie = `${context.authCookies.sessionToken.name}=${token}.${await makeSignature(token, context.secret)}`
+
+  for (const path of ["/delete-user", "/organization/delete"]) {
+    expect((await call(path, { body: "{}", headers: { cookie } })).status).toBe(404)
+  }
+})
