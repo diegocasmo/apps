@@ -63,8 +63,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$",
-            "description": "No control characters. Trimmed, then 1 to 100 characters.",
+            "description": "Trimmed, then 1 to 100 characters.",
             "example": "Acme"
           }
         },
@@ -105,8 +104,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$",
-            "description": "No control characters. Trimmed, then 1 to 100 characters.",
+            "description": "Trimmed, then 1 to 100 characters.",
             "example": "Acme"
           }
         },
@@ -469,7 +467,7 @@
                 "example": {
                   "title": "Unprocessable Content",
                   "status": 422,
-                  "detail": "Send only name: 1 to 100 characters after trimming, with no control characters."
+                  "detail": "Send only name, with 1 to 100 characters after trimming."
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"

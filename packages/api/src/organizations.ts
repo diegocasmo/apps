@@ -5,19 +5,10 @@ import { problem, problemResponse, noStore } from "./http"
 const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
 const id = z.uuid().meta({ example: exampleId })
 
-export const organizationName = z
-  .string()
-  // Matching control characters is the point here. Checked before trimming, so a tab
-  // or newline at either end is rejected, not removed.
-  // oxlint-disable-next-line no-control-regex
-  .regex(/^[^\u0000-\u001F\u007F-\u009F]*$/, "Remove control characters.")
-  .trim()
-  .min(1)
-  .max(100)
-  .meta({
-    description: "No control characters. Trimmed, then 1 to 100 characters.",
-    example: "Acme",
-  })
+export const organizationName = z.string().trim().min(1).max(100).meta({
+  description: "Trimmed, then 1 to 100 characters.",
+  example: "Acme",
+})
 
 // Loose, so adding a response field stays compatible for strict clients.
 export const organization = z
@@ -110,10 +101,7 @@ export const renameOrganization = createRoute({
     ),
     422: problemResponse(
       "The name breaks a rule, or the body has a field other than name",
-      problem(
-        422,
-        "Send only name: 1 to 100 characters after trimming, with no control characters.",
-      ),
+      problem(422, "Send only name, with 1 to 100 characters after trimming."),
     ),
   },
 })
