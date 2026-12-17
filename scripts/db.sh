@@ -1,5 +1,4 @@
 #!/bin/sh
-# Usage: scripts/db.sh start|stop
 set -eu
 cd "$(dirname "$0")/.."
 PORT=5433
