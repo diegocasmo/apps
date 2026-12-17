@@ -7,7 +7,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema.ts"
+    "./schema": "./src/schema.ts",
+    "./organization": "./src/organization.ts"
   },
   "dependencies": {
     "better-auth": "catalog:",
