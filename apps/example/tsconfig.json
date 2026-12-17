@@ -5,6 +5,7 @@
     "allowJs": false,
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "incremental": true,
     "module": "esnext",

@@ -14,6 +14,11 @@ export const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ }).refine((value)
   return Boolean(url?.hostname && url.username && url.pathname.length > 1);
 });
 
+// Better Auth only warns about a shorter secret; refuse it so a weak one can't ship.
+export const secret = z.string().min(32);
+
+export const text = z.string();
+
 // Throws only the setting's name: Zod's own errors can carry the value, which may be a secret.
 // Zod also strips spaces and control characters that pg would keep, so those are rejected here.
 export function read<T>(name: string, value: string | undefined, schema: z.ZodType<T>): T {

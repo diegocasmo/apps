@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { origin, postgresUrl, read } from "./index";
+import { origin, postgresUrl, read, secret } from "./index";
 
 test.each([
   ["https://example.com/", "https://example.com"],
@@ -38,4 +38,11 @@ test.each([
   "postgresql://role:secret-value@d\nb.example.com/app",
 ])("rejects Postgres URL %j without echoing it", (value) => {
   expect(() => read("DATABASE_URL", value, postgresUrl)).toThrow(/^Invalid DATABASE_URL$/);
+});
+
+test("rejects a secret shorter than 32 characters without echoing it", () => {
+  expect(() => read("BETTER_AUTH_SECRET", "x".repeat(31), secret)).toThrow(
+    /^Invalid BETTER_AUTH_SECRET$/,
+  );
+  expect(read("BETTER_AUTH_SECRET", "x".repeat(32), secret)).toBe("x".repeat(32));
 });

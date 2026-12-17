@@ -11,9 +11,11 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@apps/auth": "workspace:*",
     "@apps/db": "workspace:*",
     "@apps/env": "workspace:*",
     "@apps/example-lib": "workspace:*",
+    "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
