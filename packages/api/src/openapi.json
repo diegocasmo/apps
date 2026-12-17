@@ -1,0 +1,485 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Organizations",
+    "version": "1"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Web clients may send their session cookie instead."
+      }
+    },
+    "schemas": {
+      "OrganizationList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Organization"
+            }
+          },
+          "next": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Present when more items exist. GET this URL for the next page."
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": {},
+        "example": {
+          "items": [
+            {
+              "id": "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f",
+              "name": "Acme"
+            }
+          ]
+        }
+      },
+      "Organization": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+            "description": "No control characters. Trimmed, then 1 to 100 characters.",
+            "example": "Acme"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": {},
+        "example": {
+          "id": "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f",
+          "name": "Acme"
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "detail"
+        ],
+        "additionalProperties": {}
+      },
+      "OrganizationPatch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+            "description": "No control characters. Trimmed, then 1 to 100 characters.",
+            "example": "Acme"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "name": "Acme Labs"
+        }
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/organizations": {
+      "get": {
+        "operationId": "listOrganizations",
+        "summary": "List the caller's organizations",
+        "responses": {
+          "200": {
+            "description": "The caller's organizations",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              },
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "example": "Bearer"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Sign in, or send a valid Bearer token in the Authorization header."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}": {
+      "get": {
+        "operationId": "getOrganization",
+        "summary": "Read one of the caller's organizations",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The organization",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Organization"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              },
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "example": "Bearer"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Sign in, or send a valid Bearer token in the Authorization header."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No organization with this ID is yours. This includes IDs that don't exist.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "No organization with this ID is yours. List yours with GET /api/v1/organizations."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "renameOrganization",
+        "summary": "Rename one of the caller's organizations",
+        "description": "The ID stays the same.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The renamed organization",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Organization"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body isn't valid JSON",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "Send a JSON object such as {\"name\": \"Acme Labs\"}."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              },
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "example": "Bearer"
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Unauthorized",
+                  "status": 401,
+                  "detail": "Sign in, or send a valid Bearer token in the Authorization header."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No organization with this ID is yours. This includes IDs that don't exist.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Not Found",
+                  "status": 404,
+                  "detail": "No organization with this ID is yours. List yours with GET /api/v1/organizations."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body has the wrong media type",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              },
+              "Accept-Patch": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "application/merge-patch+json"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Unsupported Media Type",
+                  "status": 415,
+                  "detail": "Send the body with Content-Type: application/merge-patch+json."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The name breaks a rule, or the body has a field other than name",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Unprocessable Content",
+                  "status": 422,
+                  "detail": "Send only name: 1 to 100 characters after trimming, with no control characters."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

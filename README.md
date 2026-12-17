@@ -59,6 +59,17 @@ Each app signs people in with Google through [Better Auth](https://better-auth.c
 
 [Google requires](https://developers.google.com/identity/protocols/oauth2/policies) a separate Google Cloud project for each deployment tier, and each product gets its own. Create its web client as [Better Auth describes](https://better-auth.com/docs/authentication/google), with `<origin>/api/auth/callback/google` as the redirect URI, and never add a local URL to a production project.
 
+## HTTP API
+
+Each app will serve its product operations at `/api/v1`. [packages/api](packages/api) defines their contract as code: one [Hono route](https://hono.dev/examples/zod-openapi) per operation sets its method, path, request, responses and examples. The OpenAPI document is generated from those routes, and its committed copy, `src/openapi.json`, shows every contract change in review. Handlers attach to the same routes.
+
+- Check in this order: 401 for missing or invalid credentials, with a `WWW-Authenticate: Bearer` challenge; then 400, 415 or 422 for the body, which Hono validates before the handler runs; then 404 for any ID that isn't one of the caller's organizations, malformed or missing IDs included.
+- Hono's defaults don't meet this contract: it answers validation errors with 400 and plain JSON, and its media check accepts any JSON type. The app that attaches the handlers maps them to the statuses and problem bodies in the contract, and accepts only `application/merge-patch+json` for a PATCH body.
+- Answer an unsupported method with 405 and an `Allow` header, which Next.js's default 405 leaves out.
+- Send `Cache-Control: no-store` on every response.
+- Return each error as `application/problem+json` whose `detail` tells the caller, often an agent, how to recover.
+- Keep compatible changes in v1: new response fields, new optional request fields, new operations and new error statuses. Clients ignore fields they don't know and handle a status they don't know by its class. Any other change, such as removing, renaming or retyping a field, adding a required one or changing a rule, goes to `/api/v2` while v1 keeps running.
+
 ## Dependency updates
 
 [Renovate](https://docs.renovatebot.com) proposes dependency updates as pull requests. See [renovate.json](renovate.json).

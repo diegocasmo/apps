@@ -43,4 +43,4 @@ Keep `AGENTS.md` short and link to shared docs. Prefer skills from package maint
 
 ## Later
 
-Invitations, other roles, more sign-in providers and billing can wait. Before choosing a payment provider, verify seller payouts in Panama and how well its tools work for agents.
+Invitations, other roles, permission scopes for API clients, more sign-in providers and billing can wait. Before choosing a payment provider, verify seller payouts in Panama and how well its tools work for agents.
