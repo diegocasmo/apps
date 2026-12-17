@@ -86,20 +86,13 @@ mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run db:generate
 mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run db:migrate
 ```
 
-`db:migrate` reads the database only from the app's `.env.local`, and refuses any host but `127.0.0.1`. To migrate production, copy `DATABASE_URL_UNPOOLED` from the database's `.env.local` tab in Vercel into `apps/<app>/.env.migrate`, which git ignores, then run:
-
-```sh
-mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run db:migrate:production
-```
-
-Both print the database before they change it. Rules:
+`db:migrate` applies them to the database in `DATABASE_URL_UNPOOLED`: the app's `.env.local` locally, or the host's settings when deployed. It never falls back to the pooled `DATABASE_URL`, because Neon runs migrations only over a direct connection. Rules:
 
 - Commit each generated migration with the schema change. Never edit a migration that has been applied anywhere; add a new one.
-- Migrate production from an up-to-date `main`. Merge a migration in its own pull request, migrate, then merge the code that needs it, so the running app never sees a missing table or column.
+- Generate migrations on an up-to-date `main`. Drizzle skips a migration older than the last one applied to a database, without an error, so regenerate yours if another one merged first.
 - Keep each change additive: add a column as nullable or with a default, backfill it, and add constraints or remove old columns in later migrations once no code needs them.
 - Run one migration at a time per database.
-- A failed run applies none of its pending migrations. If no other database has applied the failed migration, delete it, fix the schema and generate it again. Otherwise fix the data that made it fail and run it again.
-- A migration older than the last one applied to a database is refused. Delete it and generate it again on top of the newer ones.
+- A failed run applies none of its pending migrations, and Drizzle doesn't print why. Run the migration's SQL with `psql` to see the error, fix it and run `db:migrate` again.
 - If a migration damages data, restore the database from Neon's history, within the limits of [its plan](https://neon.com/docs/introduction/plans).
 
 ## CI
