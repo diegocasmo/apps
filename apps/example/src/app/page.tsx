@@ -1,6 +1,16 @@
 import { greeting } from "@apps/example-lib";
+import { headers } from "next/headers";
+import { getAuth } from "../auth";
+import { SignIn } from "./sign-in";
 
-export default function Home() {
+export default async function Home() {
+  // Reading the request first makes the page dynamic, so the build never needs sign-in secrets.
+  const requestHeaders = await headers();
+  // A page can't set cookies, so renewing here would extend only the database row.
+  const session = await getAuth().api.getSession({
+    headers: requestHeaders,
+    query: { disableRefresh: true },
+  });
   return (
     <main>
       <svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64">
@@ -12,6 +22,7 @@ export default function Home() {
       <p>
         Edit <code>src/app/page.tsx</code> to get started.
       </p>
+      <SignIn email={session?.user.email} />
     </main>
   );
 }

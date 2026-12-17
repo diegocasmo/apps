@@ -16,12 +16,13 @@ Host each app as its own Vercel project, next to its Neon database, created thro
 
 Each app serves these paths on one host.
 
-| Path             | Purpose                                                   |
-| ---------------- | --------------------------------------------------------- |
-| `/`              | Public homepage with a product preview and sign-up.       |
-| `/app`           | Use the product in a browser.                             |
-| `/api/{version}` | Use the product directly over HTTP.                       |
-| `/mcp`           | Use the product through the Model Context Protocol (MCP). |
+| Path             | Purpose                                                       |
+| ---------------- | ------------------------------------------------------------- |
+| `/`              | Public homepage with a product preview and sign-up.           |
+| `/app`           | Use the product in a browser.                                 |
+| `/api/{version}` | Use the product directly over HTTP.                           |
+| `/api/auth`      | Sign in and out of the browser, following OAuth. Unversioned. |
+| `/mcp`           | Use the product through the Model Context Protocol (MCP).     |
 
 The web app, MCP and direct clients use the same HTTP API for every product operation.
 

@@ -24,22 +24,25 @@ mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run <script>
 
 ## Run an app
 
-Replace `<app>` with a folder in `apps/`. Copy the app's settings, run its `dev` script and open the Local URL it prints.
+Replace `<app>` with a folder in `apps/`. Copy the app's settings and fill in the empty ones (the example needs a Google client, see [Sign-in](#sign-in)), apply its migrations, run its `dev` script and open the Local URL it prints.
 
 ```sh
 test -e apps/<app>/.env.local || cp apps/<app>/.env.example apps/<app>/.env.local
+mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run db:migrate
 mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run dev
 ```
 
 ## Settings and secrets
 
-Each app reads its settings only in `src/env.ts`, using the checks in [packages/env](packages/env). Commit safe values to the app's `.env.example`; the build uses them. Keep real values in its `.env.local` locally and in its Vercel project when deployed.
+Each app reads its settings only in `src/env.ts`, using the checks in [packages/env](packages/env). List every setting the app reads in its `.env.example`, with safe values and secrets left empty; the build uses it. Keep real values in its `.env.local` locally and in its Vercel project when deployed.
 
 ## Database
 
 Each app has its own PostgreSQL database, using the client in [packages/db](packages/db). `db:start` runs the PostgreSQL pinned in `mise.toml`, shared by every worktree, with a database for each app that its `.env.example` points to. Keep the pin equal to production's version. In production, each app uses its own Neon database, created in Vercel under Storage and connected to the app's Vercel project.
 
-The root `test` script runs `db:start` first. [A shared setup file](packages/db/src/test-database.ts) gives each test file its own empty, migrated database there and refuses any other database while tests run. An app with migrations adds `setupFiles: ["@apps/db/test-database"]` to its `vitest.config.ts`.
+The root `test` script runs `db:start` first. Each app's `vitest.config.ts` re-exports [the shared test config](vitest.apps.ts). There, every `*.db.test.ts` file gets its own empty, migrated database from [a shared setup file](packages/db/src/test-database.ts), which refuses any other database while tests run. `*.server.test.ts` files run in Node, and other tests in a browser-like DOM.
+
+Give every table we create a `uuid` primary key that defaults to `pg_catalog.uuidv7()`, so new rows stay together in the index. Leave IDs from other services, secrets and the IDs Better Auth supplies itself unchanged. A v7 ID shows when its row was created, so never let an ID alone grant access. Before migrating any database, check that `psql <DATABASE_URL_UNPOOLED> -c "select current_setting('server_version'), uuid_extract_version(pg_catalog.uuidv7())"` reports the version pinned in `mise.toml` and `7`.
 
 To change an app's tables, edit its `src/schema.ts`, run its `db:generate` script, commit the migration it writes and run `db:migrate`. Both use [the shared Drizzle config](packages/db/src/config.ts).
 
@@ -50,10 +53,20 @@ To change an app's tables, edit its `src/schema.ts`, run its `db:generate` scrip
 - A failed run applies none of its pending migrations, and Drizzle doesn't print why. To see the error without changing anything, replay every pending migration, in order, in one transaction you roll back: `psql <DATABASE_URL_UNPOOLED> -v ON_ERROR_STOP=1 -c BEGIN -f <first> -f <next> -c ROLLBACK`. Fix the cause and run `db:migrate` again.
 - If a migration damages data, restore the database from Neon's history, within the limits of [its plan](https://neon.com/docs/introduction/plans).
 
+## Sign-in
+
+Each app signs people in with Google through [Better Auth](https://better-auth.com/docs/authentication/google), set up in [packages/auth](packages/auth). It asks Google only for `openid` and `email`: who the person is and how to reach them. Its tables, written by that package's `auth:generate` script, reach each app through the app's `src/schema.ts`; run each app's `db:generate` after regenerating them.
+
+[Google requires](https://developers.google.com/identity/protocols/oauth2/policies) a separate Google Cloud project for each deployment tier, and each product gets its own. For each one, named like `<app>-dev` or `<app>-prod`:
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), set up branding with the app's name and an audience of External.
+2. Under Clients, create a Web application client. Add the app's origin as an authorized JavaScript origin and `<origin>/api/auth/callback/google` as its redirect URI, such as `http://localhost:3001/api/auth/callback/google` for the example locally. Never add a local URL to a production project.
+3. Fill in the app's `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with the client's ID and secret, and `BETTER_AUTH_SECRET` with `openssl rand -base64 32`, in its `.env.local` or Vercel project.
+
 ## Dependency updates
 
 [Renovate](https://docs.renovatebot.com) proposes dependency updates as pull requests. See [renovate.json](renovate.json).
 
 ## Add a package
 
-Place shared packages under `packages/`, using [example-lib](packages/example-lib) as the pattern: a `tsconfig.json` that extends [tsconfig.base.json](tsconfig.base.json), and at least one test. Each app or package declares its own dependencies. Pin a shared dependency's version once in the [pnpm catalog](pnpm-workspace.yaml) and use `catalog:` where it's needed.
+Place shared packages under `packages/`, using [example-lib](packages/example-lib) as the pattern: a `tsconfig.json` that extends [tsconfig.base.json](tsconfig.base.json), and tests. A package tested only through the apps that use it adds a `vitest.config.ts` with `passWithNoTests`, as [packages/auth](packages/auth) does. Each app or package declares its own dependencies. Pin a shared dependency's version once in the [pnpm catalog](pnpm-workspace.yaml) and use `catalog:` where it's needed.
