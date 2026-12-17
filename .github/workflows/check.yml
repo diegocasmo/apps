@@ -45,6 +45,19 @@ jobs:
         run: pnpm run test
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run build
+      # next dev rewrites the block it manages in each app's AGENTS.md when a Next.js update changes it, so the check below fails until it's committed.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        name: Start each app's dev server
+        run: |
+          for app in apps/*/; do
+            log="$RUNNER_TEMP/next-dev.log"
+            (cd "$app" && exec node_modules/.bin/next dev --port 3999) > "$log" 2>&1 &
+            pid=$!
+            # Next prints Ready before it updates AGENTS.md but answers no request until it has.
+            curl -s -o /dev/null --retry 30 --retry-connrefused --retry-delay 1 http://localhost:3999/_next/static/agents-md-check || { cat "$log"; exit 1; }
+            kill -INT "$pid"
+            wait "$pid" || true
+          done
       # Checks must only report. A changed file means one wrote to the repo, like Next creating a missing tsconfig.
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         name: No files changed

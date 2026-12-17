@@ -2,7 +2,6 @@ node_modules/
 .turbo/
 .next/
 next-env.d.ts
-/apps/example/AGENTS.md
 *.tsbuildinfo
 .env*
 !/apps/*/.env.example
