@@ -77,4 +77,4 @@ Within a version, add only response fields, optional request fields, operations 
 
 ## Add a package
 
-Place shared packages under `packages/`, using [example-lib](packages/example-lib) as the pattern: a `tsconfig.json` that extends [tsconfig.base.json](tsconfig.base.json), and tests. A package tested only through the apps that use it adds a `vitest.config.ts` with `passWithNoTests`, as [packages/auth](packages/auth) does. Each app or package declares its own dependencies. Pin a shared dependency's version once in the [pnpm catalog](pnpm-workspace.yaml) and use `catalog:` where it's needed.
+Place shared packages under `packages/`, with tests. A package tested only through the apps that use it adds a `vitest.config.ts` with `passWithNoTests`, as [packages/auth](packages/auth) does. Each app or package declares its own dependencies.

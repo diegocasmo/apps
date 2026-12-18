@@ -1,4 +1,3 @@
-import { greeting } from "@apps/example-lib"
 import { headers } from "next/headers"
 import { getAuth } from "../auth"
 import { SignIn } from "./sign-in"
@@ -18,7 +17,7 @@ export default async function Home() {
         <path fill="#4267ed" d="M2 32 32 17 62 32 32 47Z" />
         <path fill="#86adff" d="M2 21 32 6 62 21 32 36Z" />
       </svg>
-      <h1>{greeting("Example")}</h1>
+      <h1>Hello from Example</h1>
       <p>
         Edit <code>src/app/page.tsx</code> to get started.
       </p>
