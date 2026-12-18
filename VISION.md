@@ -16,17 +16,21 @@ Host each app as its own Vercel project, next to its Neon database, created thro
 
 Each app serves these paths on one host.
 
-| Path             | Purpose                                                                                  |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `/`              | Public homepage with a product preview and sign-up.                                      |
-| `/app`           | Use the product in a browser.                                                            |
-| `/api/{version}` | Use the product directly over HTTP.                                                      |
-| `/api/auth`      | Sign in and out of the browser and approve direct clients, following OAuth. Unversioned. |
-| `/mcp`           | Use the product through the Model Context Protocol (MCP).                                |
+| Path             | Purpose                                                                           |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `/`              | Public homepage with a product preview and sign-up.                               |
+| `/app`           | Use the product in a browser.                                                     |
+| `/api/{version}` | Use the product directly over HTTP.                                               |
+| `/api/auth`      | Sign in and out of the browser and approve clients, following OAuth. Unversioned. |
+| `/mcp`           | Use the product through the Model Context Protocol (MCP).                         |
 
 The web app, MCP and direct clients use the same HTTP API for every product operation.
 
-A local client, such as a script in a terminal, gets permission the way an OAuth native app does, with the authorization code flow, PKCE and a loopback redirect: the owner approves it in the browser, and it receives a short-lived token for this product's API alone. It never receives the browser session or Google's tokens. Each app issues these tokens itself, with Better Auth's OAuth provider, and the owner can revoke each client.
+A local client, such as a script in a terminal, gets permission the way an OAuth native app does, with the authorization code flow, PKCE and a loopback redirect: the owner approves it in the browser, and it receives a short-lived token for this product's API alone. It never receives the browser session or Google's tokens. Each app issues these tokens itself, with Better Auth's OAuth provider.
+
+An MCP client gets permission with the same code flow and PKCE, and receives a token for `/mcp` alone. It identifies itself with a Client ID Metadata Document, which MCP recommends when client and server have no prior relationship. We offer MCP clients no dynamic client registration and no pre-registered IDs. `/mcp` never passes its token on: it calls the HTTP API in the same process, as the owner it verified.
+
+A local or MCP client can renew its token without asking the owner again. Renewal stays open while the client renews at least every 30 days, with no absolute limit, so only a client left idle longer needs approval again. A client stays connected after the owner signs out of the browser, until the owner disconnects it. The web app lists each connected client, and disconnecting one ends its access on every device.
 
 Design every API for agents and people. Agents should be able to discover, understand and use it without human guidance.
 
@@ -37,10 +41,6 @@ Deploy `apps/example` with real Google sign-in and a real database. Anyone can s
 Check builds, tests, types, lint and formatting in CI. Use Oxlint for lint, Oxfmt for formatting and Vitest for tests. Create new apps from the tested example without copying its secrets or data.
 
 Keep `AGENTS.md` short and link to shared docs. Point agents to the docs that ship inside installed packages, like the Next.js block that `next dev` writes into each app's `AGENTS.md`. Consider a skill for a workflow we repeat, or one from the maintainers of a package we use. Add it only if it covers what the package's docs don't or stops a mistake agents keep making. Keep skills in `.agents/skills`, link `.claude/skills` to it so Claude Code and Codex share one copy, and lock skills from other repositories in `skills-lock.json`.
-
-## Open questions
-
-- How should MCP get permission to call the API on a user’s behalf?
 
 ## Later
 
