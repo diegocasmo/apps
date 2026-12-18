@@ -1,12 +1,12 @@
 import { makeSignature } from "better-auth/crypto"
 import { handleOAuthUserInfo } from "better-auth/oauth2"
-import { count, sql } from "drizzle-orm"
-import { beforeEach, expect, test } from "vitest"
+import { count, eq, sql } from "drizzle-orm"
+import { beforeEach, expect, onTestFinished, test } from "vitest"
 import { GET, POST } from "./app/api/auth/[...all]/route"
 import { getAuth } from "./auth"
 import { getDb } from "./db"
 import { env } from "./env"
-import { account, session, user, verification } from "./schema"
+import { account, membership, organization, session, user, verification } from "./schema"
 
 const auth = getAuth()
 
@@ -21,7 +21,7 @@ function call(path: string, init: RequestInit = {}) {
 
 async function rows() {
   const db = getDb()
-  const tables = { user, session, account, verification }
+  const tables = { user, session, account, verification, organization, membership }
   const counts = await Promise.all(
     Object.entries(tables).map(async ([name, table]) => [
       name,
@@ -31,9 +31,9 @@ async function rows() {
   return Object.fromEntries(counts)
 }
 
-const empty = { user: 0, session: 0, account: 0, verification: 0 }
+const empty = { user: 0, session: 0, account: 0, verification: 0, organization: 0, membership: 0 }
 
-// Each test leaves rows behind, so every test after the first proves the cleanup.
+// Most tests leave rows behind, so the tests after them prove the cleanup.
 beforeEach(async () => {
   expect(await rows()).toEqual(empty)
 })
@@ -63,7 +63,7 @@ test("signing out deletes the session", async () => {
 
   expect(await currentUser()).toBe(person.id)
   await call("/sign-out", { headers: { cookie } })
-  expect(await rows()).toEqual({ ...empty, user: 1 })
+  expect(await rows()).toEqual({ ...empty, user: 1, organization: 1, membership: 1 })
   expect(await currentUser()).toBeUndefined()
 })
 
@@ -114,7 +114,7 @@ test("a new Google account never joins an existing user by email", async () => {
   expect(result.error).toBe("account not linked")
 })
 
-test("no route deletes an account or organization, even when signed in", async () => {
+test("no route deletes an account, even when signed in", async () => {
   const context = await auth.$context
   const person = await context.internalAdapter.createUser(
     { email: "a@example.com", name: "" },
@@ -123,7 +123,131 @@ test("no route deletes an account or organization, even when signed in", async (
   const { token } = await context.internalAdapter.createSession(person.id)
   const cookie = `${context.authCookies.sessionToken.name}=${token}.${await makeSignature(token, context.secret)}`
 
-  for (const path of ["/delete-user", "/organization/delete"]) {
-    expect((await call(path, { body: "{}", headers: { cookie } })).status).toBe(404)
-  }
+  expect((await call("/delete-user", { body: "{}", headers: { cookie } })).status).toBe(404)
+})
+
+// A plugin or upgrade could add routes that create organizations or change memberships.
+test("auth serves only the reviewed routes", () => {
+  // onRequest can answer any path without adding an endpoint.
+  expect(auth.options.plugins.filter((plugin) => "onRequest" in plugin)).toEqual([])
+  // Server-only functions have no path and are not served.
+  const paths = Object.values(auth.api).flatMap((endpoint) => endpoint.path ?? [])
+  expect(paths.sort()).toEqual([
+    "/account-info",
+    "/callback/:id",
+    "/change-email",
+    "/change-password",
+    "/delete-user",
+    "/delete-user/callback",
+    "/error",
+    "/get-access-token",
+    "/get-session",
+    "/link-social",
+    "/list-accounts",
+    "/list-sessions",
+    "/ok",
+    "/refresh-token",
+    "/request-password-reset",
+    "/reset-password",
+    "/reset-password/:token",
+    "/revoke-other-sessions",
+    "/revoke-session",
+    "/revoke-sessions",
+    "/send-verification-email",
+    "/sign-in/email",
+    "/sign-in/social",
+    "/sign-out",
+    "/sign-up/email",
+    "/unlink-account",
+    "/update-session",
+    "/update-user",
+    "/verify-email",
+    "/verify-password",
+  ])
+})
+
+async function signIn(googleId: string) {
+  const result = await handleOAuthUserInfo({ context: await auth.$context } as never, {
+    userInfo: { id: googleId, email: `${googleId}@example.com`, emailVerified: true, name: "" },
+    account: { providerId: "google", accountId: googleId },
+  })
+  return result.data!.user.id
+}
+
+function organizations() {
+  return getDb()
+    .select({ id: organization.id, name: organization.name, owner: membership.userId })
+    .from(organization)
+    .leftJoin(membership, eq(membership.organizationId, organization.id))
+}
+
+// Truncate keeps functions and triggers, so drop them even when the test fails.
+async function trigger(table: string, body: string) {
+  await getDb().execute(
+    sql.raw(`
+    create function before_insert() returns trigger language plpgsql as $$ begin ${body} end $$;
+    create trigger before_insert before insert on "${table}"
+      for each row execute function before_insert()`),
+  )
+  onTestFinished(async () => {
+    await getDb().execute(sql`drop function if exists before_insert cascade`)
+  })
+}
+
+test("each user gets one organization they own, and keeps its name", async () => {
+  const a = await signIn("a")
+  expect(await organizations()).toEqual([
+    { id: expect.any(String), name: "My organization", owner: a },
+  ])
+
+  await getDb().update(organization).set({ name: "Acme" })
+  const b = await signIn("b")
+  await trigger("organization", "raise exception 'a repeat sign-in created an organization';")
+  await signIn("a")
+
+  const rows = await organizations()
+  expect(rows).toHaveLength(2)
+  expect(rows).toContainEqual({ id: expect.any(String), name: "Acme", owner: a })
+  expect(rows).toContainEqual({ id: expect.any(String), name: "My organization", owner: b })
+  expect(rows[0]!.id).not.toBe(rows[1]!.id)
+})
+
+test("concurrent sign-ins create one organization", async () => {
+  const context = await auth.$context
+  const { user: person } = await context.internalAdapter.createOAuthUser(
+    { email: "a@example.com", name: "", emailVerified: true },
+    { providerId: "google", accountId: "a" },
+  )
+  // Slow each insert so the sign-ins overlap. Sequences survive rollback, so losers still count.
+  await getDb().execute(sql`create sequence attempts`)
+  onTestFinished(async () => {
+    await getDb().execute(sql`drop sequence attempts`)
+  })
+  await trigger("organization", "perform nextval('attempts'); perform pg_sleep(0.2); return new;")
+
+  await Promise.all(Array.from({ length: 10 }, () => signIn("a")))
+
+  expect(await organizations()).toEqual([
+    { id: expect.any(String), name: "My organization", owner: person.id },
+  ])
+  const { rows } = await getDb().execute(sql`select last_value > 1 as raced from attempts`)
+  expect(rows).toEqual([{ raced: true }])
+})
+
+test("a failed owner insert leaves no session or organization, and the next sign-in retries", async () => {
+  // A unique violation, but not the one a concurrent sign-in causes, so it must not be ignored.
+  await trigger(
+    "membership",
+    "raise unique_violation using constraint = 'membership_owner_per_organization_uidx';",
+  )
+  await expect(signIn("a")).rejects.toMatchObject({
+    cause: { code: "23505", constraint: "membership_owner_per_organization_uidx" },
+  })
+  expect(await rows()).toEqual({ ...empty, user: 1, account: 1 })
+
+  await getDb().execute(sql`drop function before_insert cascade`)
+  const id = await signIn("a")
+  expect(await organizations()).toEqual([
+    { id: expect.any(String), name: "My organization", owner: id },
+  ])
 })
