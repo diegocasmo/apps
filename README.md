@@ -24,17 +24,18 @@ mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run <script>
 
 ## Run an app
 
-Replace `<app>` with a folder in `apps/`. Copy the app's settings and fill in the empty ones (the example needs a Google client, see [Sign-in](#sign-in)), apply its migrations, run its `dev` script and open the Local URL it prints.
+Replace `<app>` with a folder in `apps/`. Apply its migrations, run its `dev` script and open the Local URL it prints. If `dev` names missing settings, add them where it says (see [Settings and secrets](#settings-and-secrets)).
 
 ```sh
-test -e apps/<app>/.env.local || cp apps/<app>/.env.example apps/<app>/.env.local
 mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run db:migrate
 mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run dev
 ```
 
 ## Settings and secrets
 
-Each app reads its settings only in `src/env.ts`, using the checks in [packages/env](packages/env). List every setting the app reads in its `.env.example`, with safe values and secrets left empty; the build uses it. Keep real values in its `.env.local` locally and in its Vercel project when deployed.
+Each app reads its settings only in `src/env.ts`, using the checks in [packages/env](packages/env). List every setting the app reads in its `.env.example`, with safe values and secrets left empty; the build uses it. When deployed, keep real values in the app's Vercel project.
+
+Locally, `dev` and the migrations [fill each setting](packages/env/src/local.ts) the shell doesn't set from the main checkout's `apps/<app>/.env.local`, then from `.env.example`. Put only real values, such as the example's Google client (see [Sign-in](#sign-in)), in that one file. Every git worktree uses it, and a worktree with its own `.env.local` is refused.
 
 ## Database
 
