@@ -67,7 +67,7 @@ Each app signs people in with Google through [Better Auth](https://better-auth.c
 
 ## HTTP API
 
-Each app serves its operations under `/api/{version}`. Each operation is a [Hono route](https://hono.dev/examples/zod-openapi) that sets its method, path, request, responses and examples, and the OpenAPI document is generated from those routes. Operations every app shares, such as organizations, live with their handlers in [packages/api](packages/api), whose committed `src/openapi.json` shows every contract change in review. Operations specific to one product live in that app.
+Each app serves its operations under `/api/{version}`. Each operation is a [Hono route](https://hono.dev/examples/zod-openapi) that sets its method, path, request, responses and examples, and the OpenAPI document is generated from those routes. Operations every app shares, such as organizations, live with their handlers in [packages/api](packages/api), whose committed `src/openapi.json` shows every contract change in review. Operations specific to one product live in that app. Each app mounts its operations with `createApi` from [packages/api](packages/api/src/server.ts), which checks the caller and refuses cookie writes from other origins before any operation runs. The app passes in how it identifies callers.
 
 Within a version, add only response fields, optional request fields, operations and error statuses. Any other change goes to a new version while the old one keeps running.
 

@@ -1,6 +1,6 @@
 import { createRoute } from "@hono/zod-openapi"
 import { z } from "zod"
-import { problem, problemResponse, noStore } from "./http"
+import { crossSiteProblem, noStore, problem, problemResponse, unauthenticatedProblem } from "./http"
 
 const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
 const id = z.uuid().meta({ example: exampleId })
@@ -31,11 +31,9 @@ const organizationList = z
 
 const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } })
 
-const unauthenticated = problemResponse(
-  "Unauthenticated",
-  problem(401, "Sign in, or send a valid Bearer token in the Authorization header."),
-  { "WWW-Authenticate": z.string().meta({ example: "Bearer" }) },
-)
+const unauthenticated = problemResponse("Unauthenticated", unauthenticatedProblem, {
+  "WWW-Authenticate": z.string().meta({ example: "Bearer" }),
+})
 
 const notFound = problemResponse(
   "No organization with this ID is yours. This includes IDs that don't exist.",
@@ -87,6 +85,10 @@ export const updateOrganization = createRoute({
       problem(400, 'Send a JSON object such as {"name": "Acme Labs"}.'),
     ),
     401: unauthenticated,
+    403: problemResponse(
+      "The write carries cookies but didn't come from this app's own origin",
+      crossSiteProblem,
+    ),
     404: notFound,
     415: problemResponse(
       "The body isn't JSON",

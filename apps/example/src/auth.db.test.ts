@@ -235,3 +235,9 @@ test("the database's default times are right outside UTC", async () => {
     expect(Math.abs(row!.createdAt.getTime() - appTime)).toBeLessThan(1000)
   })
 })
+
+// Next drops Max-Age=0 when it merges nextCookies' cookies with those the API returns, so a
+// cleared session cookie would outlive its session.
+test("auth runs without nextCookies", () => {
+  expect(auth.options.plugins?.map((plugin) => plugin.id)).not.toContain("next-cookies")
+})

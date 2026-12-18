@@ -3,6 +3,7 @@ import { z } from "zod"
 const statusTitles = {
   400: "Bad Request",
   401: "Unauthorized",
+  403: "Forbidden",
   404: "Not Found",
   415: "Unsupported Media Type",
   422: "Unprocessable Content",
@@ -39,3 +40,13 @@ export const problemResponse = (
   headers: noStore.extend(headers),
   content: { "application/problem+json": { schema: problemDetails, example } },
 })
+
+export const unauthenticatedProblem = problem(
+  401,
+  "Sign in, or send a valid Bearer token in the Authorization header.",
+)
+
+export const crossSiteProblem = problem(
+  403,
+  "Send writes that carry cookies from this app's own origin. With a Bearer token, omit the Cookie header.",
+)
