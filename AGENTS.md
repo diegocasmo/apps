@@ -1,6 +1,7 @@
 # Working in this repo
 
 - Run the README commands from the repository root to [set up the workspace](README.md#set-up) and [run an app](README.md#run-an-app).
+- Create a git worktree with the root `worktree` script, so its apps get their settings.
 - Check the root and app `package.json` for names and scripts. See the [example](apps/example/package.json).
 - Check the code for current behavior. Read [VISION.md](VISION.md) for the intended design.
 - Enforce a rule in code, a test or a check whenever possible. Write it in docs only when it can't be enforced.

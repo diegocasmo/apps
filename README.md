@@ -32,6 +32,12 @@ mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run db:migrate
 mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run dev
 ```
 
+To work in a separate git worktree, create it with the root `worktree` script. It links each app's existing `.env.local` from the main checkout:
+
+```sh
+mise exec -- pnpm run worktree <path> <branch>
+```
+
 ## Settings and secrets
 
 Each app reads its settings only in `src/env.ts`, using the checks in [packages/env](packages/env). List every setting the app reads in its `.env.example`, with safe values and secrets left empty; the build uses it. Keep real values in its `.env.local` locally and in its Vercel project when deployed.
