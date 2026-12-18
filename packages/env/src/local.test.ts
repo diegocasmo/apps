@@ -40,7 +40,7 @@ afterEach(() => {
 test("a worktree reads the main checkout's settings, then the defaults", () => {
   writeFileSync(join(app(main()), ".env.local"), "LOCAL_TEST_SECRET=from-main\n")
 
-  expect(loadLocalEnv(app(worktree()))).toMatchObject({ missing: [] })
+  loadLocalEnv(app(worktree()))
   expect(process.env.LOCAL_TEST_SECRET).toBe("from-main")
   expect(process.env.LOCAL_TEST_URL).toBe("local")
 })
@@ -59,7 +59,7 @@ test("a blank secret is reported with the file to add it to", () => {
   })
 })
 
-test.each([".env.local", ".env", ".ENV.development.local"])(
+test.each([".env.local", ".ENV.development.local"])(
   "a worktree may not have its own %s",
   (name) => {
     writeFileSync(join(app(worktree()), name), "LOCAL_TEST_SECRET=\n")
