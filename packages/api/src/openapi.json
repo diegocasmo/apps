@@ -254,7 +254,7 @@
             }
           },
           "404": {
-            "description": "No organization with this ID is yours. This includes IDs that don't exist.",
+            "description": "No organization was found with this ID, including one that belongs to another owner.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -271,7 +271,7 @@
                 "example": {
                   "title": "Not Found",
                   "status": 404,
-                  "detail": "No organization with this ID is yours. List yours with GET /api/v1/organizations."
+                  "detail": "No organization was found with this ID. List yours with GET /api/v1/organizations."
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
@@ -415,7 +415,7 @@
             }
           },
           "404": {
-            "description": "No organization with this ID is yours. This includes IDs that don't exist.",
+            "description": "No organization was found with this ID, including one that belongs to another owner.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -432,7 +432,7 @@
                 "example": {
                   "title": "Not Found",
                   "status": 404,
-                  "detail": "No organization with this ID is yours. List yours with GET /api/v1/organizations."
+                  "detail": "No organization was found with this ID. List yours with GET /api/v1/organizations."
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"

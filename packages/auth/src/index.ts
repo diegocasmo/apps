@@ -1,9 +1,8 @@
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { isAPIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { and, eq } from "drizzle-orm"
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
-import { membership, organization } from "./organization"
+import { membership, organization, ownedBy } from "./organization"
 import * as schema from "./schema"
 
 type Db = PgDatabase<PgQueryResultHKT>
@@ -27,10 +26,7 @@ const accountIdentity = {
 async function ensureOrganization(db: Db, userId: string) {
   try {
     await db.transaction(async (tx) => {
-      const [owned] = await tx
-        .select({ id: membership.id })
-        .from(membership)
-        .where(and(eq(membership.userId, userId), eq(membership.role, "owner")))
+      const [owned] = await tx.select({ id: membership.id }).from(membership).where(ownedBy(userId))
       if (owned) return
       const [created] = await tx
         .insert(organization)

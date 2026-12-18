@@ -1,4 +1,5 @@
-import { and, eq, sql } from "drizzle-orm"
+import { ownedOrganizations } from "@apps/api/server"
+import { eq, sql } from "drizzle-orm"
 import { expect, test } from "vitest"
 import { getDb } from "./db"
 import { membership, organization, user } from "./schema"
@@ -22,14 +23,6 @@ async function own(userId: string, organizationId: string) {
   await db.insert(membership).values({ userId, organizationId, role: "owner" })
 }
 
-function ownedOrganizations(userId: string) {
-  return db
-    .select({ id: organization.id, name: organization.name })
-    .from(membership)
-    .innerJoin(organization, eq(organization.id, membership.organizationId))
-    .where(and(eq(membership.userId, userId), eq(membership.role, "owner")))
-}
-
 const rejected = (code: string, constraint: string) => ({ cause: { code, constraint } })
 
 test("each owner sees only their organization, even when names match", async () => {
@@ -38,8 +31,8 @@ test("each owner sees only their organization, even when names match", async () 
   await own(a, orgA)
   await own(b, orgB)
 
-  expect(await ownedOrganizations(a)).toEqual([{ id: orgA, name: "My organization" }])
-  expect(await ownedOrganizations(b)).toEqual([{ id: orgB, name: "My organization" }])
+  expect(await ownedOrganizations(db, a)).toEqual([{ id: orgA, name: "My organization" }])
+  expect(await ownedOrganizations(db, b)).toEqual([{ id: orgB, name: "My organization" }])
 })
 
 test("an organization has one owner, and a user owns at most one organization", async () => {

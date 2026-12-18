@@ -1,30 +1,32 @@
 import { OpenAPIHono } from "@hono/zod-openapi"
+import { methodNotAllowed } from "hono/method-not-allowed"
+import { z } from "zod"
 import { crossSiteProblem, problem, unauthenticatedProblem } from "./http"
+import { getOrganization, listOrganizations, organizationNotFound } from "./organizations"
+import { type Db, ownedOrganizations } from "./owned-organizations"
+
+export { ownedOrganizations }
 
 // headers carries what the response must set, such as a renewed session cookie.
 export type Authenticate = (
   headers: Headers,
 ) => Promise<{ userId: string | null; headers: Headers }>
 
-export type ApiSettings = { appOrigin: string; authenticate: Authenticate }
+// db is a function so building the app never connects: Next imports the route at build time.
+export type ApiSettings = { appOrigin: string; authenticate: Authenticate; db: () => Db }
 
 // Handlers get only the caller's ID, and check ownership themselves.
 export type ApiEnv = { Variables: { userId: string } }
 
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"])
 
+const problemHeaders = { "Content-Type": "application/problem+json", "Cache-Control": "no-store" }
+
 function problemJson(body: ReturnType<typeof problem>, headers: Record<string, string> = {}) {
-  return Response.json(body, {
-    status: body.status,
-    headers: {
-      "Content-Type": "application/problem+json",
-      "Cache-Control": "no-store",
-      ...headers,
-    },
-  })
+  return Response.json(body, { status: body.status, headers: { ...problemHeaders, ...headers } })
 }
 
-export function createApi({ appOrigin, authenticate }: ApiSettings) {
+export function createApi({ appOrigin, authenticate, db }: ApiSettings) {
   const app = new OpenAPIHono<ApiEnv>().basePath("/api/v1")
   app.use(async (c, next) => {
     // SameSite=Lax still sends the cookie from sibling subdomains and other local ports, and a
@@ -53,5 +55,41 @@ export function createApi({ appOrigin, authenticate }: ApiSettings) {
     // Every response holds one caller's data or session cookie, errors and 404s included.
     c.header("Cache-Control", "no-store")
   })
+
+  // Allow lists the methods served now, so it grows as operations are added.
+  app.use(
+    methodNotAllowed({
+      app,
+      onMethodNotAllowed: (_, methods) =>
+        problemJson(problem(405, `Use ${methods.join(", ")} on this path.`), {
+          Allow: methods.join(", "),
+        }),
+    }),
+  )
+
+  app.notFound(() =>
+    problemJson(problem(404, "Nothing is served at this path. Check it against the API's paths.")),
+  )
+
+  app.onError((error) => {
+    // Only the name: a database error's message carries its query and values.
+    console.error("API request failed:", error.name)
+    return problemJson(problem(500, "The request failed on our side. Try again later."))
+  })
+
+  app.openapi(listOrganizations, async (c) => {
+    const items = await ownedOrganizations(db(), c.get("userId"))
+    return c.json({ items }, 200)
+  })
+
+  app.openapi(getOrganization, async (c) => {
+    const { id } = c.req.valid("param")
+    // Postgres rejects a malformed UUID with an error, and it must look like any ID that isn't yours.
+    const [found] = z.uuid().safeParse(id).success
+      ? await ownedOrganizations(db(), c.get("userId"), id)
+      : []
+    return found ? c.json(found, 200) : c.json(organizationNotFound, 404, problemHeaders)
+  })
+
   return app
 }

@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import { check, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 import { user } from "./schema"
 
@@ -48,3 +48,8 @@ export const membership = pgTable(
       .where(sql`role = 'owner'`),
   ],
 )
+
+// Every query for a user's owned memberships uses this. The role is a literal, not a bound
+// parameter: a generic plan can only use membership_owner_per_user_uidx when it sees the role.
+export const ownedBy = (userId: string) =>
+  and(eq(membership.userId, userId), sql`${membership.role} = 'owner'`)

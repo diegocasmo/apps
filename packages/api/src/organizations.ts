@@ -35,9 +35,14 @@ const unauthenticated = problemResponse("Unauthenticated", unauthenticatedProble
   "WWW-Authenticate": z.string().meta({ example: "Bearer" }),
 })
 
+export const organizationNotFound = problem(
+  404,
+  "No organization was found with this ID. List yours with GET /api/v1/organizations.",
+)
+
 const notFound = problemResponse(
-  "No organization with this ID is yours. This includes IDs that don't exist.",
-  problem(404, "No organization with this ID is yours. List yours with GET /api/v1/organizations."),
+  "No organization was found with this ID, including one that belongs to another owner.",
+  organizationNotFound,
 )
 
 // Any string, so a malformed ID gets the same 404 as an ID that isn't yours.
