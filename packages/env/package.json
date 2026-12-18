@@ -2,11 +2,7 @@
   "name": "@apps/env",
   "private": true,
   "type": "module",
-  "exports": {
-    ".": "./src/index.ts",
-    "./local": "./src/local.ts",
-    "./next-config": "./src/next-config.ts"
-  },
+  "exports": "./src/index.ts",
   "dependencies": {
     "zod": "catalog:"
   },

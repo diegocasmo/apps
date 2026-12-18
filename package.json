@@ -11,6 +11,7 @@
     "test": "pnpm run db:start && { pnpm -r --filter \"./packages/*\" --no-sort --no-bail --workspace-concurrency=1 exec vitest run; packages=$?; pnpm -r --filter \"./apps/*\" --fail-if-no-match --no-sort --no-bail --workspace-concurrency=1 exec vitest run && exit $packages; }",
     "build": "pnpm -r --filter \"./apps/*\" --fail-if-no-match exec pnpm --env-file=.env.example run build",
     "db:start": "scripts/db.sh start",
+    "worktree": "scripts/worktree.sh",
     "db:stop": "scripts/db.sh stop"
   },
   "devDependencies": {

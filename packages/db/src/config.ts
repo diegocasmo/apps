@@ -1,10 +1,10 @@
+import { existsSync } from "node:fs"
 import { postgresUrl, read } from "@apps/env"
-import { loadLocalEnv } from "@apps/env/local"
 import { defineConfig } from "drizzle-kit"
 import { verifiedUrl } from "./index"
 
-// The shell's URL wins, so a deploy migrates the database it names.
-loadLocalEnv()
+// Locally the database is in the app's .env.local; when deployed, the host sets it.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local")
 
 export default defineConfig({
   dialect: "postgresql",

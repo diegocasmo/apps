@@ -48,11 +48,6 @@ jobs:
       # next dev rewrites the block it manages in each app's AGENTS.md when a Next.js update changes it, so the check below fails until it's committed.
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         name: Start each app's dev server
-        # Dev refuses to start without them, and CI has no .env.local.
-        env:
-          BETTER_AUTH_SECRET: ci-placeholder-secret-at-least-32-chars
-          GOOGLE_CLIENT_ID: ci
-          GOOGLE_CLIENT_SECRET: ci
         run: |
           for app in apps/*/; do
             log="$RUNNER_TEMP/next-dev.log"

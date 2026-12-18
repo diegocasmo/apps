@@ -13,8 +13,6 @@
     {
       "files": [
         "apps/*/src/env.ts",
-        "packages/env/src/local*.ts",
-        "packages/env/src/next-config.ts",
         "packages/db/src/config.ts",
         "packages/db/src/index.ts",
         "packages/db/src/test-database.ts"

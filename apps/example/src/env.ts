@@ -3,7 +3,7 @@ import { origin, postgresUrl, read, secret, text } from "@apps/env"
 
 export const env = {
   appOrigin: read("APP_ORIGIN", process.env.APP_ORIGIN, origin),
-  // Read on first use, so builds and tests run without a database or sign-in secrets.
+  // Read on first use, so builds and CI run without a database or sign-in secrets.
   databaseUrl: () => read("DATABASE_URL", process.env.DATABASE_URL, postgresUrl),
   authSecret: () => read("BETTER_AUTH_SECRET", process.env.BETTER_AUTH_SECRET, secret),
   google: () => ({
