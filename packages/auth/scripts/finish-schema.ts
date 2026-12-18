@@ -22,4 +22,12 @@ for (const [table, fields] of Object.entries(unused)) {
   }
 }
 
+// Without a zone, a database default such as now() is stored in the server's local time and
+// read back as UTC, off by the server's offset.
+replaceOnce(
+  /\btimestamp\(("[^"]+")\)/g,
+  "timestamp($1, { withTimezone: true })",
+  "timestamp columns",
+)
+
 writeFileSync(file, schema)

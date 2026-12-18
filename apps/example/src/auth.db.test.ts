@@ -220,3 +220,18 @@ test("a failed owner insert leaves no session or organization, and the next sign
     { id: expect.any(String), name: "My organization", owner: id },
   ])
 })
+
+test("the database's default times are right outside UTC", async () => {
+  await getDb().transaction(async (tx) => {
+    // now() is the transaction's start, so read the app's clock as it starts.
+    const appTime = Date.now()
+    // A zone no dev machine or CI runs in, so Node's own zone can't hide a shift.
+    await tx.execute(sql`set local time zone 'Asia/Kathmandu'`)
+    const [row] = await tx
+      .insert(user)
+      .values({ name: "Ada", email: "ada@example.com" })
+      .returning({ createdAt: user.createdAt })
+
+    expect(Math.abs(row!.createdAt.getTime() - appTime)).toBeLessThan(1000)
+  })
+})
