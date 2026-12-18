@@ -1,10 +1,15 @@
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
+import { and, eq } from "drizzle-orm"
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
+import { membership, organization } from "./organization"
 import * as schema from "./schema"
 
+type Db = PgDatabase<PgQueryResultHKT>
+
 export type AuthSettings = {
-  db: Parameters<typeof drizzleAdapter>[0]
+  db: Db
   baseURL: string
   secret: string
   google: { clientId: string; clientSecret: string }
@@ -19,8 +24,34 @@ const accountIdentity = {
   },
 } satisfies BetterAuthPlugin
 
+async function ensureOrganization(db: Db, userId: string) {
+  try {
+    await db.transaction(async (tx) => {
+      const [owned] = await tx
+        .select({ id: membership.id })
+        .from(membership)
+        .where(and(eq(membership.userId, userId), eq(membership.role, "owner")))
+      if (owned) return
+      const [created] = await tx
+        .insert(organization)
+        .values({ name: "My organization" })
+        .returning({ id: organization.id })
+      await tx.insert(membership).values({ userId, organizationId: created!.id, role: "owner" })
+    })
+  } catch (error) {
+    // A concurrent sign-in created it first, and the rollback dropped this organization.
+    const cause = (error as { cause?: { code?: string; constraint?: string } }).cause
+    if (cause?.code !== "23505" || cause.constraint !== "membership_owner_per_user_uidx")
+      throw error
+  }
+}
+
+// Better Auth serves about 30 routes. Serve only those the app uses, so an upgrade or plugin
+// can't add one, such as a route that changes organizations or memberships.
+const served = new Set(["/sign-in/social", "/callback/google", "/sign-out", "/error"])
+
 export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
-  return betterAuth({
+  const auth = betterAuth({
     baseURL,
     secret,
     advanced: {
@@ -41,6 +72,10 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
     },
     // Without a transaction, a failed account insert leaves its new user behind.
     database: drizzleAdapter(db, { provider: "pg", schema, transaction: true }),
+    // Runs on every sign-in, unlike user.create.after, so a failed attempt is retried by the next.
+    databaseHooks: {
+      session: { create: { before: (session) => ensureOrganization(db, session.userId) } },
+    },
     socialProviders: {
       google: {
         ...google,
@@ -53,4 +88,11 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
     // nextCookies must come last.
     plugins: [accountIdentity, nextCookies()],
   })
+  const { handler } = auth
+  // fetch is Better Auth's other name for handler.
+  auth.handler = auth.fetch = async (request) =>
+    served.has(new URL(request.url).pathname.replace(/^\/api\/auth/, ""))
+      ? handler(request)
+      : new Response(null, { status: 404 })
+  return auth
 }
