@@ -35,7 +35,7 @@ mise exec -- pnpm --filter ./apps/<app> --fail-if-no-match run dev
 
 Each app reads its settings only in `src/env.ts`, using the checks in [packages/env](packages/env). List every setting the app reads in its `.env.example`, with safe values and secrets left empty; the build uses it. When deployed, keep real values in the app's Vercel project.
 
-Locally, `dev` and the migrations [fill each setting](packages/env/src/local.ts) the shell doesn't set from the main checkout's `apps/<app>/.env.local`, then from `.env.example`. Put only real values, such as the example's Google client (see [Sign-in](#sign-in)), in that one file. Every git worktree uses it, and a worktree with its own `.env.local` is refused.
+Locally, `dev` and the migrations [fill each setting](packages/env/src/local.ts) the shell doesn't set from the main checkout's `apps/<app>/.env.local`, then from `.env.example`. Put only real values, such as the example's Google client (see [Sign-in](#sign-in)), in that one file. Every git worktree uses it, and any other `.env` file is refused. Restart `dev` after changing settings.
 
 ## Database
 

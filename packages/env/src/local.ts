@@ -19,17 +19,20 @@ function git(dir: string) {
 // Run from an app's folder.
 export function loadLocalEnv(dir = process.cwd()) {
   const [own, common, prefix = ""] = git(dir)
-  let file = join(dir, ".env.local")
-  if (own !== common) {
-    // Any env file in a worktree would hide the main checkout's values, with blanks if copied.
-    const files = readdirSync(dir).filter(
-      (name) => name.startsWith(".env") && name !== ".env.example",
+  const linked = own !== common
+  // Next and Drizzle load other env files before this runs, so they could quietly win over
+  // the one real file, or hide it with blanks if copied into a worktree.
+  const allowed = linked ? [".env.example"] : [".env.example", ".env.local"]
+  const others = readdirSync(dir).filter(
+    (name) => name.toLowerCase().startsWith(".env") && !allowed.includes(name),
+  )
+  if (others.length) {
+    throw new Error(
+      `Keep settings only in the main checkout's .env.local: move ${others.join(", ")} out of ${dir}`,
     )
-    if (files.length) {
-      throw new Error(
-        `Worktrees use the main checkout's settings: delete ${files.join(", ")} in ${dir}`,
-      )
-    }
+  }
+  let file = join(dir, ".env.local")
+  if (linked) {
     // A --separate-git-dir repository doesn't say where its main checkout is.
     if (basename(common!) !== ".git") throw new Error(`No main checkout found for ${dir}`)
     file = join(dirname(common!), prefix, ".env.local")

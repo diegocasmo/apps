@@ -12,8 +12,8 @@ test("finds the apps", () => {
   expect(names).not.toEqual([])
 })
 
-// A setting missing from .env.example is missing from every fresh .env.local, and the build
-// and tests can't notice because secrets are read only when used.
+// The build and tests can't notice a setting missing from .env.example, because secrets are
+// read only when used.
 test.each(names)("%s lists every setting it reads in .env.example", (app) => {
   const source = readFileSync(`${apps}${app}/src/env.ts`, "utf8")
   // Only `process.env.NAME` can be checked, so any other access fails.

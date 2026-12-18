@@ -59,13 +59,17 @@ test("a blank secret is reported with the file to add it to", () => {
   })
 })
 
-test.each([".env.local", ".env", ".env.development.local"])(
+test.each([".env.local", ".env", ".ENV.development.local"])(
   "a worktree may not have its own %s",
   (name) => {
     writeFileSync(join(app(worktree()), name), "LOCAL_TEST_SECRET=\n")
 
-    expect(() => loadLocalEnv(app(worktree()))).toThrow(
-      `Worktrees use the main checkout's settings: delete ${name} in ${app(worktree())}`,
-    )
+    expect(() => loadLocalEnv(app(worktree()))).toThrow(`move ${name} out of ${app(worktree())}`)
   },
 )
+
+test("the main checkout keeps its settings only in .env.local", () => {
+  writeFileSync(join(app(main()), ".env"), "LOCAL_TEST_URL=other\n")
+
+  expect(() => loadLocalEnv(app(main()))).toThrow(`move .env out of ${app(main())}`)
+})
