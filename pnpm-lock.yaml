@@ -290,6 +290,9 @@ importers:
 
   apps/example:
     dependencies:
+      '@apps/api':
+        specifier: workspace:*
+        version: link:../../packages/api
       '@apps/auth':
         specifier: workspace:*
         version: link:../../packages/auth

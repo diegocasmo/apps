@@ -388,6 +388,32 @@
               }
             }
           },
+          "403": {
+            "description": "The write carries cookies but didn't come from this app's own origin",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Forbidden",
+                  "status": 403,
+                  "detail": "Send writes that carry cookies from this app's own origin. With a Bearer token, omit the Cookie header."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "No organization with this ID is yours. This includes IDs that don't exist.",
             "headers": {

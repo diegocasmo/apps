@@ -11,6 +11,7 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@apps/api": "workspace:*",
     "@apps/auth": "workspace:*",
     "@apps/db": "workspace:*",
     "@apps/env": "workspace:*",

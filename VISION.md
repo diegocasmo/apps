@@ -26,6 +26,8 @@ Each app serves these paths on one host.
 
 The web app, MCP and direct clients use the same HTTP API for every product operation.
 
+The web app calls the API with its session cookie. A session lasts 7 days, and the first API call a day or more after sign-in or its last renewal renews it for 7 more, with no absolute limit. Signing out ends it at once. A write that carries cookies must come from the app's own origin.
+
 A local client, such as a script in a terminal, gets permission the way an OAuth native app does, with the authorization code flow, PKCE and a loopback redirect: the owner approves it in the browser, and it receives a short-lived token for this product's API alone. It never receives the browser session or Google's tokens. Each app issues these tokens itself, with Better Auth's OAuth provider.
 
 An MCP client gets permission with the same code flow and PKCE, and receives a token for `/mcp` alone. It identifies itself with a Client ID Metadata Document, which MCP recommends when client and server have no prior relationship. We offer MCP clients no dynamic client registration and no pre-registered IDs. `/mcp` never passes its token on: it calls the HTTP API in the same process, as the owner it verified.

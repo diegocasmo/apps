@@ -1,6 +1,6 @@
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
+import { isAPIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { nextCookies } from "better-auth/next-js"
 import { and, eq } from "drizzle-orm"
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
 import { membership, organization } from "./organization"
@@ -85,8 +85,8 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
         includeGrantedScopes: false,
       },
     },
-    // nextCookies must come last.
-    plugins: [accountIdentity, nextCookies()],
+    // No nextCookies: callers return Better Auth's cookies themselves (see auth.db.test.ts).
+    plugins: [accountIdentity],
   })
   const { handler } = auth
   // fetch is Better Auth's other name for handler.
@@ -95,4 +95,16 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
       ? handler(request)
       : new Response(null, { status: 404 })
   return auth
+}
+
+export async function authenticateSession(auth: ReturnType<typeof createAuth>, headers: Headers) {
+  try {
+    const { headers: set, response } = await auth.api.getSession({ headers, returnHeaders: true })
+    return { userId: response?.user.id ?? null, headers: set }
+  } catch (error) {
+    // The session was deleted while being renewed, such as by a concurrent sign-out.
+    if (isAPIError(error) && error.statusCode === 401)
+      return { userId: null, headers: new Headers() }
+    throw error
+  }
 }
