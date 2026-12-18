@@ -59,7 +59,7 @@ test("signing out deletes the session", async () => {
   const { token } = await context.internalAdapter.createSession(person.id)
   const cookie = `${context.authCookies.sessionToken.name}=${token}.${await makeSignature(token, context.secret)}`
   const currentUser = async () =>
-    (await (await call("/get-session", { method: "GET", headers: { cookie } })).json())?.user.id
+    (await auth.api.getSession({ headers: new Headers({ cookie }) }))?.user.id
 
   expect(await currentUser()).toBe(person.id)
   await call("/sign-out", { headers: { cookie } })
@@ -114,7 +114,7 @@ test("a new Google account never joins an existing user by email", async () => {
   expect(result.error).toBe("account not linked")
 })
 
-test("no route deletes an account, even when signed in", async () => {
+test("auth serves only the routes the app uses, even when signed in", async () => {
   const context = await auth.$context
   const person = await context.internalAdapter.createUser(
     { email: "a@example.com", name: "" },
@@ -122,48 +122,17 @@ test("no route deletes an account, even when signed in", async () => {
   )
   const { token } = await context.internalAdapter.createSession(person.id)
   const cookie = `${context.authCookies.sessionToken.name}=${token}.${await makeSignature(token, context.secret)}`
+  const get = (path: string) => call(path, { method: "GET", headers: { cookie } })
 
   expect((await call("/delete-user", { body: "{}", headers: { cookie } })).status).toBe(404)
-})
+  expect((await get("/list-sessions")).status).toBe(404)
 
-// A plugin or upgrade could add routes that create organizations or change memberships.
-test("auth serves only the reviewed routes", () => {
-  // onRequest can answer any path without adding an endpoint.
-  expect(auth.options.plugins.filter((plugin) => "onRequest" in plugin)).toEqual([])
-  // Server-only functions have no path and are not served.
-  const paths = Object.values(auth.api).flatMap((endpoint) => endpoint.path ?? [])
-  expect(paths.sort()).toEqual([
-    "/account-info",
-    "/callback/:id",
-    "/change-email",
-    "/change-password",
-    "/delete-user",
-    "/delete-user/callback",
-    "/error",
-    "/get-access-token",
-    "/get-session",
-    "/link-social",
-    "/list-accounts",
-    "/list-sessions",
-    "/ok",
-    "/refresh-token",
-    "/request-password-reset",
-    "/reset-password",
-    "/reset-password/:token",
-    "/revoke-other-sessions",
-    "/revoke-session",
-    "/revoke-sessions",
-    "/send-verification-email",
-    "/sign-in/email",
-    "/sign-in/social",
-    "/sign-out",
-    "/sign-up/email",
-    "/unlink-account",
-    "/update-session",
-    "/update-user",
-    "/verify-email",
-    "/verify-password",
-  ])
+  // A callback without its state fails, and sends the person to the error page.
+  const callback = await get("/callback/google")
+  const error = new URL(callback.headers.get("location")!)
+  expect(callback.status).toBe(302)
+  expect(error.pathname).toBe("/api/auth/error")
+  expect((await get(`/error${error.search}`)).status).toBe(200)
 })
 
 async function signIn(googleId: string) {

@@ -46,8 +46,12 @@ async function ensureOrganization(db: Db, userId: string) {
   }
 }
 
+// Better Auth serves about 30 routes. Serve only those the app uses, so an upgrade or plugin
+// can't add one, such as a route that changes organizations or memberships.
+const served = new Set(["/sign-in/social", "/callback/google", "/sign-out", "/error"])
+
 export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
-  return betterAuth({
+  const auth = betterAuth({
     baseURL,
     secret,
     advanced: {
@@ -84,4 +88,11 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
     // nextCookies must come last.
     plugins: [accountIdentity, nextCookies()],
   })
+  const { handler } = auth
+  // fetch is Better Auth's other name for handler.
+  auth.handler = auth.fetch = async (request) =>
+    served.has(new URL(request.url).pathname.replace(/^\/api\/auth/, ""))
+      ? handler(request)
+      : new Response(null, { status: 404 })
+  return auth
 }
