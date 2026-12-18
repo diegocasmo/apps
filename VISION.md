@@ -16,15 +16,17 @@ Host each app as its own Vercel project, next to its Neon database, created thro
 
 Each app serves these paths on one host.
 
-| Path             | Purpose                                                       |
-| ---------------- | ------------------------------------------------------------- |
-| `/`              | Public homepage with a product preview and sign-up.           |
-| `/app`           | Use the product in a browser.                                 |
-| `/api/{version}` | Use the product directly over HTTP.                           |
-| `/api/auth`      | Sign in and out of the browser, following OAuth. Unversioned. |
-| `/mcp`           | Use the product through the Model Context Protocol (MCP).     |
+| Path             | Purpose                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `/`              | Public homepage with a product preview and sign-up.                                      |
+| `/app`           | Use the product in a browser.                                                            |
+| `/api/{version}` | Use the product directly over HTTP.                                                      |
+| `/api/auth`      | Sign in and out of the browser and approve direct clients, following OAuth. Unversioned. |
+| `/mcp`           | Use the product through the Model Context Protocol (MCP).                                |
 
 The web app, MCP and direct clients use the same HTTP API for every product operation.
+
+A local client, such as a script in a terminal, gets permission the way an OAuth native app does, with the authorization code flow, PKCE and a loopback redirect: the owner approves it in the browser, and it receives a short-lived token for this product's API alone. It never receives the browser session or Google's tokens. Each app issues these tokens itself, with Better Auth's OAuth provider, and the owner can revoke each client.
 
 Design every API for agents and people. Agents should be able to discover, understand and use it without human guidance.
 
@@ -38,7 +40,7 @@ Keep `AGENTS.md` short and link to shared docs. Point agents to the docs that sh
 
 ## Open questions
 
-- How should direct clients and MCP get permission to call the API on a user’s behalf?
+- How should MCP get permission to call the API on a user’s behalf?
 
 ## Later
 
