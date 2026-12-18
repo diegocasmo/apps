@@ -1,14 +1,15 @@
-import { createApi } from "@apps/api"
+import { organizationNotFound, unauthenticatedProblem } from "@apps/api"
+import { createApi } from "@apps/api/server"
 import { authenticateSession } from "@apps/auth"
 import { makeSignature } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 import { expect, onTestFinished, test, vi } from "vitest"
 import { POST as auth } from "./app/api/auth/[...all]/route"
-import { PUT, GET } from "./app/api/v1/[...path]/route"
+import { GET, OPTIONS, PATCH, PUT } from "./app/api/v1/[...path]/route"
 import { getAuth } from "./auth"
 import { getDb } from "./db"
 import { env } from "./env"
-import { session } from "./schema"
+import { membership, organization, session } from "./schema"
 
 const day = 24 * 60 * 60 * 1000
 
@@ -29,6 +30,7 @@ function setup() {
   const api = createApi({
     appOrigin: env.appOrigin,
     authenticate: (headers) => authenticateSession(getAuth(), headers),
+    db: getDb,
   })
   api.on(["GET", "PUT"], "/probe", (c) => {
     handler()
@@ -123,7 +125,7 @@ test("a write from another origin with a valid session changes nothing", async (
 test("the app serves the API at /api/v1 behind the session gate", async () => {
   const { token, cookie, name } = await signedIn()
   await dueForRenewal(token)
-  // No operation is served yet, so a signed-in caller passes the gate and gets 404.
+  // A path with no data behind it, so passing the gate shows as the API's own 404.
   const url = `${env.appOrigin}/api/v1/not-an-operation`
 
   const signedInGet = await GET(new Request(url, { headers: { cookie } }))
@@ -132,4 +134,77 @@ test("the app serves the API at /api/v1 behind the session gate", async () => {
   expect((await GET(new Request(url))).status).toBe(401)
   const put = await PUT(new Request(url, { method: "PUT", headers: { cookie, origin: "null" } }))
   expect(put.status).toBe(403)
+  // Next answers a method the route doesn't export with a bare 405, so these must reach the API.
+  const organizations = `${env.appOrigin}/api/v1/organizations`
+  for (const response of [
+    await OPTIONS(new Request(organizations, { method: "OPTIONS", headers: { cookie } })),
+    await PATCH(
+      new Request(`${organizations}/${crypto.randomUUID()}`, {
+        method: "PATCH",
+        headers: { cookie, origin: env.appOrigin },
+      }),
+    ),
+  ]) {
+    expect(response.status).toBe(405)
+    expect(response.headers.get("Allow")).toBe("GET, HEAD")
+  }
+})
+
+async function ownedOrganizationId(userId: string) {
+  const [row] = await getDb()
+    .select({ id: membership.organizationId })
+    .from(membership)
+    .where(eq(membership.userId, userId))
+  return row!.id
+}
+
+const read = (cookie: string, path = "") =>
+  GET(new Request(`${env.appOrigin}/api/v1/organizations${path}`, { headers: { cookie } }))
+
+test("two owners with the same organization name each read only their own", async () => {
+  const [a, b] = [await signedIn(), await signedIn()]
+  const [orgA, orgB] = [await ownedOrganizationId(a.userId), await ownedOrganizationId(b.userId)]
+
+  for (const [owner, id] of [
+    [a, orgA],
+    [b, orgB],
+  ] as const) {
+    const [list, one] = [await read(owner.cookie), await read(owner.cookie, `/${id}`)]
+    for (const response of [list, one]) {
+      expect(response.status).toBe(200)
+      expect(response.headers.get("Cache-Control")).toBe("no-store")
+    }
+    expect(await list.json()).toEqual({ items: [{ id, name: "My organization" }] })
+    expect(await one.json()).toEqual({ id, name: "My organization" })
+  }
+  for (const path of ["", `/${orgA}`]) {
+    const anonymous = await GET(new Request(`${env.appOrigin}/api/v1/organizations${path}`))
+    expect(anonymous.status).toBe(401)
+    expect(await anonymous.json()).toEqual(unauthenticatedProblem)
+  }
+
+  await getDb().update(organization).set({ name: "Acme" }).where(eq(organization.id, orgA))
+  expect(await (await read(a.cookie, `/${orgA}`)).json()).toEqual({ id: orgA, name: "Acme" })
+  expect(await (await read(b.cookie, `/${orgB}`)).json()).toEqual({
+    id: orgB,
+    name: "My organization",
+  })
+})
+
+test("another owner's, a missing and a malformed ID get the same 404", async () => {
+  const [a, b] = [await signedIn(), await signedIn()]
+  const own = await ownedOrganizationId(a.userId)
+  // Postgres would match an unhyphenated ID, so only the canonical form may.
+  for (const id of [
+    await ownedOrganizationId(b.userId),
+    crypto.randomUUID(),
+    "x",
+    own.replaceAll("-", ""),
+  ]) {
+    const response = await read(a.cookie, `/${id}`)
+    expect(response.status, id).toBe(404)
+    expect(response.headers.get("Content-Type")).toBe("application/problem+json")
+    expect(response.headers.get("Cache-Control")).toBe("no-store")
+    expect(await response.json()).toEqual(organizationNotFound)
+  }
 })

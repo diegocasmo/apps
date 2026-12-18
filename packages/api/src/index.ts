@@ -2,7 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi"
 import { organizationRoutes } from "./organizations"
 
 export * from "./organizations"
-export * from "./server"
+export { unauthenticatedProblem } from "./http"
 
 export function openApiDocument() {
   const app = new OpenAPIHono()

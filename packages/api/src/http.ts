@@ -5,8 +5,10 @@ const statusTitles = {
   401: "Unauthorized",
   403: "Forbidden",
   404: "Not Found",
+  405: "Method Not Allowed",
   415: "Unsupported Media Type",
   422: "Unprocessable Content",
+  500: "Internal Server Error",
 } as const
 
 type ProblemStatus = keyof typeof statusTitles
@@ -21,7 +23,7 @@ const problemDetails = z
   .meta({ id: "Problem" })
 
 // Write detail as the next step that lets the caller, often an agent, recover.
-export const problem = (status: ProblemStatus, detail: string) => ({
+export const problem = <S extends ProblemStatus>(status: S, detail: string) => ({
   title: statusTitles[status],
   status,
   detail,
