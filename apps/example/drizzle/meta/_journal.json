@@ -15,6 +15,13 @@
       "when": 1797548305584,
       "tag": "0001_fast_madame_hydra",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797559171440,
+      "tag": "0002_slim_rhino",
+      "breakpoints": true
     }
   ]
 }
