@@ -391,3 +391,20 @@ test("tokens left by a half-done disconnect never work again, even after the own
   expect((await refresh(left.refresh_token)).status).toBe(400)
   expect((await organizations(bearer(fresh.access_token))).status).toBe(200)
 })
+
+test("only a signed-in owner can list or disconnect, and only their own clients", async () => {
+  const [owner, other] = [await signedIn(), await signedIn()]
+  const theirs = await approve(other.cookie)
+
+  expect((await authGet(new Request(`${env.appOrigin}/api/auth/connections`))).status).toBe(401)
+  expect((await disconnect("")).status).toBe(401)
+  const named = await signedInPost(owner.cookie, "/connections/disconnect", {
+    clientId: "direct",
+    userId: other.userId,
+  })
+  expect(named.status).toBe(200)
+
+  expect(await connections(owner.cookie)).toEqual([])
+  expect((await connections(other.cookie)).map(({ clientId }) => clientId)).toEqual(["direct"])
+  expect((await organizations(bearer(theirs.access_token))).status).toBe(200)
+})
