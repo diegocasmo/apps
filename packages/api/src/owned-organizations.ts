@@ -18,3 +18,23 @@ export function ownedOrganizations(db: Db, userId: string, organizationId?: stri
     )
     .orderBy(organization.id)
 }
+
+export function updateOwnedOrganization(
+  db: Db,
+  userId: string,
+  organizationId: string,
+  name: string,
+) {
+  return db
+    .update(organization)
+    .set({ name })
+    .from(membership)
+    .where(
+      and(
+        eq(organization.id, organizationId),
+        eq(membership.organizationId, organization.id),
+        ownedBy(userId),
+      ),
+    )
+    .returning({ id: organization.id, name: organization.name })
+}

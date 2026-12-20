@@ -3,10 +3,12 @@ import { z } from "zod"
 import {
   bearerChallenge,
   crossSiteProblem,
+  malformedBodyProblem,
   noStore,
   problem,
   problemResponse,
   unauthenticatedProblem,
+  unsupportedMediaTypeProblem,
 } from "./http"
 
 const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
@@ -96,20 +98,14 @@ export const updateOrganization = createRoute({
   request: { params, body: { required: true, content: json(organizationUpdate) } },
   responses: {
     200: { description: "The updated organization", headers: noStore, content: json(organization) },
-    400: problemResponse(
-      "The body isn't valid JSON",
-      problem(400, 'Send a JSON object such as {"name": "Acme Labs"}.'),
-    ),
+    400: problemResponse("The body isn't valid JSON", malformedBodyProblem),
     401: unauthenticated,
     403: problemResponse(
       "The write carries cookies but didn't come from this app's own origin",
       crossSiteProblem,
     ),
     404: notFound,
-    415: problemResponse(
-      "The body isn't JSON",
-      problem(415, "Send the body with Content-Type: application/json."),
-    ),
+    415: problemResponse("The body isn't JSON", unsupportedMediaTypeProblem),
     422: problemResponse(
       "A field breaks a rule, or the body has a field that isn't editable",
       problem(422, "Send only name, with 1 to 100 characters after trimming."),

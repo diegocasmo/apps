@@ -14,7 +14,7 @@ const statusTitles = {
 type ProblemStatus = keyof typeof statusTitles
 
 // RFC 9457 with the default type, about:blank: the status alone says what went wrong.
-const problemDetails = z
+export const problemDetails = z
   .looseObject({
     title: z.string(),
     status: z.int(),
@@ -50,6 +50,13 @@ export const problemResponse = (
 export const unauthenticatedProblem = problem(
   401,
   "Sign in, or send a valid Bearer token in the Authorization header.",
+)
+
+export const malformedBodyProblem = problem(400, "Send the body as one valid JSON object.")
+
+export const unsupportedMediaTypeProblem = problem(
+  415,
+  "Send the body with Content-Type: application/json.",
 )
 
 export const crossSiteProblem = problem(

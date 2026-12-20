@@ -1,12 +1,11 @@
-import { createApi } from "@apps/api/server"
-import { authenticate, localSignInPath, servedPaths } from "@apps/auth"
+import { localSignInPath, servedPaths } from "@apps/auth"
 import { makeSignature } from "better-auth/crypto"
 import { and, eq, like, sql } from "drizzle-orm"
 import { createHash, randomBytes } from "node:crypto"
 import { assert, expect, test } from "vitest"
 import { z } from "zod"
 import { GET as authGet, POST as authPost } from "./app/api/auth/[...all]/route"
-import { GET } from "./app/api/v1/[...path]/route"
+import { GET, PUT } from "./app/api/v1/[...path]/route"
 import { getAuth } from "./auth"
 import { getDb } from "./db"
 import { env } from "./env"
@@ -171,20 +170,26 @@ test("the first authorizations at the same moment all get the client", async () 
 test("a token writes as its owner from anywhere, and a bad one never falls back to the cookie", async () => {
   const [owner, other] = [await signedIn(), await signedIn()]
   const { access_token } = await approve(owner.cookie)
-  const probe = createApi({
-    appOrigin: env.appOrigin,
-    authenticate: (headers) => authenticate(getAuth(), headers),
-    db: getDb,
-  })
-  probe.put("/probe", (c) => c.json({ userId: c.get("userId") }))
-  const put = (headers: Record<string, string>) =>
-    probe.request(`${api}/probe`, { method: "PUT", headers })
+  const [{ id }] = z
+    .object({ items: z.tuple([z.object({ id: z.string() })]) })
+    .parse(await (await organizations({ cookie: owner.cookie })).json()).items
+  const put = (headers: Record<string, string>, name: string) =>
+    PUT(
+      new Request(`${api}/organizations/${id}`, {
+        method: "PUT",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ name }),
+      }),
+    )
 
-  const cookieless = await put({ ...bearer(access_token), origin: "https://evil.example" })
-  expect(await cookieless.json()).toEqual({ userId: owner.userId })
-  const both = await put({ ...bearer(access_token), cookie: other.cookie, origin: env.appOrigin })
-  expect(await both.json()).toEqual({ userId: owner.userId })
-  const bad = await put({ ...bearer("x"), cookie: other.cookie, origin: env.appOrigin })
+  const cookieless = await put({ ...bearer(access_token), origin: "https://evil.example" }, "One")
+  expect(await cookieless.json()).toEqual({ id, name: "One" })
+  const both = await put(
+    { ...bearer(access_token), cookie: other.cookie, origin: env.appOrigin },
+    "Two",
+  )
+  expect(await both.json()).toEqual({ id, name: "Two" })
+  const bad = await put({ ...bearer("x"), cookie: other.cookie, origin: env.appOrigin }, "Three")
   expect(bad.status).toBe(401)
 })
 
