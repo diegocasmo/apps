@@ -1,38 +1,31 @@
 "use client"
 import { isDevelopment } from "@apps/auth/development"
-import { useState, useTransition } from "react"
+import { useActionState } from "react"
 import { authClient } from "../auth-client"
 
 const { signIn, signOut } = authClient
 
+type LocalSignInState = { email: string; error?: string }
+
+async function signInLocally(_: LocalSignInState, form: FormData): Promise<LocalSignInState> {
+  const email = form.get("email") as string
+  const { data, error } = await authClient
+    .$fetch<{ redirect?: boolean }>("/sign-in/local", { method: "POST", body: { email } })
+    .catch(() => ({ data: null, error: { message: undefined } }))
+  if (error) return { email, error: error.message ?? "Sign-in failed." }
+  if (!data?.redirect) location.reload()
+  return { email }
+}
+
 function LocalSignIn() {
-  const [error, setError] = useState<string>()
-  const [pending, startTransition] = useTransition()
+  const [state, action, pending] = useActionState(signInLocally, { email: "dev@example.test" })
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        const email = new FormData(event.currentTarget).get("email") as string
-        startTransition(async () => {
-          const { data, error } = await authClient
-            .$fetch<{ redirect?: boolean }>("/sign-in/local", { method: "POST", body: { email } })
-            .catch(() => ({ data: null, error: { message: undefined } }))
-          if (error) setError(error.message ?? "Sign-in failed.")
-          else if (!data?.redirect) location.reload()
-        })
-      }}
-    >
-      <input
-        name="email"
-        type="email"
-        aria-label="Email"
-        defaultValue="dev@example.test"
-        required
-      />{" "}
-      <button type="submit" disabled={pending}>
-        Sign in locally
-      </button>
-      {error && <span role="alert"> {error}</span>}
+    <form action={action}>
+      <fieldset disabled={pending}>
+        <input name="email" type="email" aria-label="Email" defaultValue={state.email} required />{" "}
+        <button type="submit">Sign in locally</button>
+      </fieldset>
+      {state.error && <span role="alert"> {state.error}</span>}
     </form>
   )
 }

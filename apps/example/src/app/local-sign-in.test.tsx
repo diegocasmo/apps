@@ -13,11 +13,26 @@ test("local sign-in sends one request at a time, and allows a retry after it fai
   const button = screen.getByRole<HTMLButtonElement>("button", { name: "Sign in locally" })
 
   fireEvent.click(button)
-  expect(button.disabled).toBe(true)
+  expect(button.matches(":disabled")).toBe(true)
   fireEvent.click(button)
   expect(request).toHaveBeenCalledTimes(1)
 
   await act(async () => response.resolve({ data: null, error: { message: "failed" } }))
   expect(screen.getByRole("alert").textContent).toContain("failed")
-  expect(button.disabled).toBe(false)
+  expect(button.matches(":disabled")).toBe(false)
+})
+
+test("the email field is locked while signing in, and keeps the typed email after a failure", async () => {
+  const response = Promise.withResolvers()
+  request.mockReset().mockReturnValue(response.promise)
+  render(<SignIn email={undefined} />)
+  const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Email" })
+  fireEvent.change(input, { target: { value: "typed@example.test" } })
+  fireEvent.click(screen.getByRole("button", { name: "Sign in locally" }))
+  expect(request.mock.calls[0]![1]).toMatchObject({ body: { email: "typed@example.test" } })
+  expect(input.matches(":disabled")).toBe(true)
+  await act(async () => response.resolve({ data: null, error: { message: "failed" } }))
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Email" }).value).toBe(
+    "typed@example.test",
+  )
 })
