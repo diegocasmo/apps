@@ -1,5 +1,5 @@
 import { createApi } from "@apps/api/server"
-import { authenticate } from "@apps/auth"
+import { authenticate, localSignInPath, servedPaths } from "@apps/auth"
 import { makeSignature } from "better-auth/crypto"
 import { and, eq, like, sql } from "drizzle-orm"
 import { createHash, randomBytes } from "node:crypto"
@@ -262,20 +262,22 @@ const connections = async (cookie: string) => {
 const refresh = (refresh_token: string, client_id = "direct") =>
   token({ client_id, grant_type: "refresh_token", refresh_token })
 
-async function otherClient() {
+async function secondClient(clientId: string) {
+  // The provider creates the direct client, and its row with it, the first time it's asked for it.
+  await authorize("")
   const db = getDb()
   const [direct] = await db.select().from(oauthClient).where(eq(oauthClient.clientId, "direct"))
   assert(direct)
   const { id: _, ...settings } = direct
   await db
     .insert(oauthClient)
-    .values({ ...settings, clientId: "other", name: "Other client" })
+    .values({ ...settings, clientId, name: clientId })
     .onConflictDoNothing()
   await db
     .insert(oauthClientResource)
-    .values({ clientId: "other", resourceId: api, createdAt: new Date() })
+    .values({ clientId, resourceId: api, createdAt: new Date() })
     .onConflictDoNothing()
-  return "other"
+  return clientId
 }
 
 async function grantRows(userId: string) {
@@ -297,11 +299,11 @@ test("disconnecting a client ends its access, renewal and pending codes at once,
   const [owner, other] = [await signedIn(), await signedIn()]
   const mine = await approve(owner.cookie)
   const theirs = await approve(other.cookie)
-  const second = await approve(owner.cookie, [api], await otherClient())
+  const second = await approve(owner.cookie, [api], await secondClient("other"))
   const pending = await authorize(owner.cookie)
   expect(await connections(owner.cookie)).toEqual([
     { clientId: "direct", name: "Direct client", approvedAt: expect.any(String) },
-    { clientId: "other", name: "Other client", approvedAt: expect.any(String) },
+    { clientId: "other", name: "other", approvedAt: expect.any(String) },
   ])
 
   expect((await disconnect(owner.cookie)).status).toBe(200)
@@ -392,19 +394,87 @@ test("tokens left by a half-done disconnect never work again, even after the own
   expect((await organizations(bearer(fresh.access_token))).status).toBe(200)
 })
 
-test("only a signed-in owner can list or disconnect, and only their own clients", async () => {
-  const [owner, other] = [await signedIn(), await signedIn()]
-  const theirs = await approve(other.cookie)
+const answer = (url: string, cookie: string | undefined, location: URL) =>
+  authPost(
+    new Request(url, {
+      method: "POST",
+      headers: {
+        ...(cookie && { cookie }),
+        origin: env.appOrigin,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ accept: false, oauth_query: location.search.slice(1) }),
+    }),
+  )
 
-  expect((await authGet(new Request(`${env.appOrigin}/api/auth/connections`))).status).toBe(401)
-  expect((await disconnect("")).status).toBe(401)
-  const named = await signedInPost(owner.cookie, "/connections/disconnect", {
-    clientId: "direct",
-    userId: other.userId,
-  })
-  expect(named.status).toBe(200)
+type Owner = { userId: string; clientId: string }
+type OwnerOnly = {
+  call: (url: string, cookie: string | undefined, owner: Owner) => Promise<Response>
+  otherOwnerGets: (response: Response) => Promise<void>
+}
 
-  expect(await connections(owner.cookie)).toEqual([])
-  expect((await connections(other.cookie)).map(({ clientId }) => clientId)).toEqual(["direct"])
-  expect((await organizations(bearer(theirs.access_token))).status).toBe(200)
-})
+// Each path the app serves is public or owner-only; typecheck fails on a path without a row.
+const authPaths = {
+  "/sign-in/social": "public",
+  "/callback/google": "public",
+  "/sign-out": "public",
+  "/error": "public",
+  "/oauth2/authorize": "public",
+  "/oauth2/token": "public",
+  "/oauth2/revoke": "public",
+  [localSignInPath]: "public",
+  "/oauth2/consent": {
+    call: async (url, cookie, owner) =>
+      answer(url, cookie, (await authorize(cookie ?? "", [api], owner.clientId)).location),
+    otherOwnerGets: async (response) => {
+      expect(response.status).toBe(200)
+      expect((await response.json()).url).toContain("error=access_denied")
+    },
+  },
+  "/connections": {
+    call: (url, cookie) => authGet(new Request(url, { headers: cookie ? { cookie } : {} })),
+    otherOwnerGets: async (response) => expect(await response.json()).toEqual({ items: [] }),
+  },
+  "/connections/disconnect": {
+    call: (url, cookie, owner) =>
+      authPost(
+        new Request(url, {
+          method: "POST",
+          headers: {
+            ...(cookie && { cookie }),
+            origin: env.appOrigin,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ clientId: owner.clientId, userId: owner.userId }),
+        }),
+      ),
+    otherOwnerGets: async (response) => {
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({})
+    },
+  },
+} satisfies Record<(typeof servedPaths)[number] | typeof localSignInPath, "public" | OwnerOnly>
+
+const ownerOnly = Object.entries(authPaths).flatMap(([path, row]) =>
+  row === "public" ? [] : [[path, row] as const],
+)
+
+test.each(ownerOnly)(
+  "%s: signed out gets 401, and another owner can't see or change the owner's clients",
+  async (path, { call, otherOwnerGets }) => {
+    const [owner, other] = [await signedIn(), await signedIn()]
+    const clientId = await secondClient("owner-only-client")
+    const tokens = await approve(owner.cookie, [api], clientId)
+    const pending = await authorize(owner.cookie, [api], clientId)
+    const url = `${env.appOrigin}/api/auth${path}`
+
+    expect((await call(url, undefined, { ...owner, clientId })).status).toBe(401)
+    await otherOwnerGets(await call(url, other.cookie, { ...owner, clientId }))
+
+    expect((await connections(owner.cookie)).map((connection) => connection.clientId)).toEqual([
+      clientId,
+    ])
+    expect((await organizations(bearer(tokens.access_token))).status).toBe(200)
+    await exchange(pending, pending.location, clientId)
+  },
+)

@@ -49,7 +49,7 @@ async function ensureOrganization(db: Db, userId: string) {
 
 // Better Auth serves about 30 routes. Serve only those the app uses, so an upgrade or plugin
 // can't add one, such as a route that changes organizations or memberships.
-const served = new Set([
+export const servedPaths = [
   "/sign-in/social",
   "/callback/google",
   "/sign-out",
@@ -60,11 +60,13 @@ const served = new Set([
   "/oauth2/revoke",
   "/connections",
   "/connections/disconnect",
-])
+] as const
+export const localSignInPath = "/sign-in/local"
+const served = new Set<string>(servedPaths)
 
 export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
   const local = isDevelopment()
-  const paths = local ? new Set([...served, "/sign-in/local"]) : served
+  const paths = local ? new Set([...served, localSignInPath]) : served
   const provider = oauthProviderOptions(baseURL)
   const auth = betterAuth({
     baseURL,
