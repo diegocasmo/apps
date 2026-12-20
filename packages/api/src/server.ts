@@ -1,7 +1,13 @@
 import { OpenAPIHono } from "@hono/zod-openapi"
 import { methodNotAllowed } from "hono/method-not-allowed"
 import { z } from "zod"
-import { crossSiteProblem, problem, unauthenticatedProblem } from "./http"
+import {
+  type BearerError,
+  bearerChallenge,
+  crossSiteProblem,
+  problem,
+  unauthenticatedProblem,
+} from "./http"
 import { getOrganization, listOrganizations, organizationNotFound } from "./organizations"
 import { type Db, ownedOrganizations } from "./owned-organizations"
 
@@ -10,7 +16,7 @@ export { ownedOrganizations }
 // headers carries what the response must set, such as a renewed session cookie.
 export type Authenticate = (
   headers: Headers,
-) => Promise<{ userId: string | null; headers: Headers }>
+) => Promise<{ userId: string | null; headers: Headers; error?: BearerError }>
 
 // db is a function so building the app never connects: Next imports the route at build time.
 export type ApiSettings = { appOrigin: string; authenticate: Authenticate; db: () => Db }
@@ -41,14 +47,12 @@ export function createApi({ appOrigin, authenticate, db }: ApiSettings) {
       return problemJson(crossSiteProblem)
     }
 
-    const { userId, headers } = await authenticate(c.req.raw.headers)
+    const { userId, headers, error } = await authenticate(c.req.raw.headers)
     const cookies = headers.getSetCookie()
     if (!userId) {
-      // RFC 6750 §3: the error tells a client its token failed, so it can refresh it.
-      const challenge = c.req.header("Authorization")
-        ? 'Bearer realm="api", error="invalid_token"'
-        : 'Bearer realm="api"'
-      const response = problemJson(unauthenticatedProblem, { "WWW-Authenticate": challenge })
+      const response = problemJson(unauthenticatedProblem, {
+        "WWW-Authenticate": bearerChallenge(error),
+      })
       for (const cookie of cookies) response.headers.append("Set-Cookie", cookie)
       return response
     }

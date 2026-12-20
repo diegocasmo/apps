@@ -112,7 +112,9 @@ export async function authenticate(auth: ReturnType<typeof createAuth>, headers:
   if (authorization === null) return authenticateSession(auth, headers)
   const token = /^Bearer +(\S+) *$/i.exec(authorization)?.[1]
   const { userId } = token ? await auth.api.verifyApiToken({ body: { token } }) : { userId: null }
-  return { userId, headers: new Headers() }
+  return userId
+    ? { userId, headers: new Headers() }
+    : { userId, headers: new Headers(), error: "invalid_token" as const }
 }
 
 async function authenticateSession(auth: ReturnType<typeof createAuth>, headers: Headers) {

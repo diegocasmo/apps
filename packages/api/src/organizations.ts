@@ -1,6 +1,13 @@
 import { createRoute } from "@hono/zod-openapi"
 import { z } from "zod"
-import { crossSiteProblem, noStore, problem, problemResponse, unauthenticatedProblem } from "./http"
+import {
+  bearerChallenge,
+  crossSiteProblem,
+  noStore,
+  problem,
+  problemResponse,
+  unauthenticatedProblem,
+} from "./http"
 
 const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
 const id = z.uuid().meta({ example: exampleId })
@@ -35,7 +42,7 @@ const unauthenticated = problemResponse("Unauthenticated", unauthenticatedProble
   "WWW-Authenticate": z.string().meta({
     description:
       'Adds `error="invalid_token"` when the request sent a token. Refresh it, then retry.',
-    example: 'Bearer realm="api"',
+    example: bearerChallenge(),
   }),
 })
 

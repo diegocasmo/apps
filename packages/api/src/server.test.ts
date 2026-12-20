@@ -1,10 +1,10 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest"
-import { createApi } from "./server"
+import { type Authenticate, createApi } from "./server"
 
 const appOrigin = "https://app.example.com"
 
 function setup(userId: string | null, setCookie?: string) {
-  const authenticate = vi.fn(async () => {
+  const authenticate = vi.fn<Authenticate>(async () => {
     const headers = new Headers()
     if (setCookie) headers.append("Set-Cookie", setCookie)
     return { userId, headers }
@@ -55,7 +55,13 @@ test("a caller without a session gets the 401 problem and no handler runs", asyn
 })
 
 test("a rejected token gets a challenge that says so, and a valid one writes from anywhere", async () => {
-  const rejected = await setup(null).call("PUT", { Authorization: "Bearer x" })
+  const { call, authenticate } = setup(null)
+  authenticate.mockResolvedValueOnce({
+    userId: null,
+    headers: new Headers(),
+    error: "invalid_token",
+  })
+  const rejected = await call("PUT", { Authorization: "Bearer x" })
   expect(rejected.status).toBe(401)
   expect(rejected.headers.get("WWW-Authenticate")).toBe('Bearer realm="api", error="invalid_token"')
 
