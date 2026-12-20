@@ -32,7 +32,7 @@ A local client, such as a script in a terminal, gets permission the way an OAuth
 
 An MCP client gets permission with the same code flow and PKCE, and receives a token for `/mcp` alone. It identifies itself with a Client ID Metadata Document, which MCP recommends when client and server have no prior relationship. We offer MCP clients no dynamic client registration and no pre-registered IDs. `/mcp` never passes its token on: it calls the HTTP API in the same process, as the owner it verified.
 
-A local or MCP client can renew its token without asking the owner again. Renewal stays open while the client renews at least every 30 days, with no absolute limit, so only a client left idle longer needs approval again. A client stays connected after the owner signs out of the browser, until the owner disconnects it. The web app lists each connected client, and disconnecting one ends its access on every device.
+A local or MCP client can renew its token without asking the owner again. Renewal stays open while the client renews at least every 30 days, with no absolute limit, so only a client left idle longer needs approval again. A client stays connected after the owner signs out of the browser, until the owner disconnects it. The web app lists each connected client, and disconnecting one ends its access on every device at once.
 
 Design every API for agents and people. Agents should be able to discover, understand and use it without human guidance.
 

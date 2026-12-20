@@ -1,14 +1,13 @@
 import {
-  getOAuthProviderApi,
   type OAuthOptions,
   type OAuthProviderExtension,
   type SchemaClient,
 } from "@better-auth/oauth-provider"
 import type { BetterAuthPlugin } from "better-auth"
 import { createAuthEndpoint, createAuthMiddleware, isAPIError } from "better-auth/api"
-import { ok } from "node:assert"
 import { z } from "zod"
-import { isUniqueViolation } from "./postgres"
+import { activeToken, isApproved } from "./connections"
+import { type Db, isUniqueViolation } from "./postgres"
 
 export const directClient = {
   clientId: "direct",
@@ -81,7 +80,7 @@ export function oauthProviderOptions(baseURL: string) {
   } satisfies OAuthOptions<string[]>
 }
 
-export const apiTokens = (resource: string) =>
+export const apiTokens = (resource: string, db: Db) =>
   ({
     id: "api-tokens",
     hooks: {
@@ -106,10 +105,7 @@ export const apiTokens = (resource: string) =>
         async (ctx) => {
           let token
           try {
-            const plugin = ctx.context.getPlugin("oauth-provider")
-            ok(plugin)
-            const { options } = plugin
-            token = await getOAuthProviderApi(ctx, options).requireActiveAccessToken(ctx.body.token)
+            token = await activeToken(ctx, ctx.body.token)
           } catch (error) {
             if (isAPIError(error) && [400, 401].includes(error.statusCode)) return { userId: null }
             throw error
@@ -120,7 +116,13 @@ export const apiTokens = (resource: string) =>
             token.aud === resource &&
             scopes.includes("api") &&
             token.cnf === undefined
-          return { userId: valid && typeof token.sub === "string" ? token.sub : null }
+          const { sub, client_id } = token
+          const approved =
+            valid &&
+            typeof sub === "string" &&
+            typeof client_id === "string" &&
+            (await isApproved(db, sub, client_id))
+          return { userId: approved ? sub : null }
         },
       ),
     },

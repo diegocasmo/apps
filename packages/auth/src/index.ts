@@ -2,16 +2,16 @@ import { ok } from "node:assert"
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { isAPIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
 import { oauthProvider } from "@better-auth/oauth-provider"
 import { apiResource, apiTokens, oauthProviderOptions } from "./api-tokens"
 import { isDevelopment } from "./development"
 import { localSignIn } from "./local-sign-in"
 import { membership, organization, ownedBy } from "./organization"
-import { isUniqueViolation } from "./postgres"
-import * as schema from "./schema"
+import { connections } from "./connections"
 
-type Db = PgDatabase<PgQueryResultHKT>
+export { connectionsOf } from "./connections"
+import { type Db, isUniqueViolation } from "./postgres"
+import * as schema from "./schema"
 
 export type AuthSettings = {
   db: Db
@@ -58,6 +58,8 @@ const served = new Set([
   "/oauth2/consent",
   "/oauth2/token",
   "/oauth2/revoke",
+  "/connections",
+  "/connections/disconnect",
 ])
 
 export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
@@ -102,7 +104,8 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
     plugins: [
       accountIdentity,
       oauthProvider(provider),
-      apiTokens(apiResource(baseURL)),
+      apiTokens(apiResource(baseURL), db),
+      connections(db),
       ...(local ? [localSignIn] : []),
     ],
   })
