@@ -1,4 +1,4 @@
-import { authenticateSession } from "@apps/auth"
+import { authenticate } from "@apps/auth"
 import { createApi } from "@apps/api/server"
 import { getAuth } from "../../../../auth"
 import { getDb } from "../../../../db"
@@ -6,7 +6,7 @@ import { env } from "../../../../env"
 
 const api = createApi({
   appOrigin: env.appOrigin,
-  authenticate: (headers) => authenticateSession(getAuth(), headers),
+  authenticate: (headers) => authenticate(getAuth(), headers),
   db: getDb,
 })
 

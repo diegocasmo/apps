@@ -1,10 +1,10 @@
 import { describe, expect, onTestFinished, test, vi } from "vitest"
-import { createApi } from "./server"
+import { type Authenticate, createApi } from "./server"
 
 const appOrigin = "https://app.example.com"
 
 function setup(userId: string | null, setCookie?: string) {
-  const authenticate = vi.fn(async () => {
+  const authenticate = vi.fn<Authenticate>(async () => {
     const headers = new Headers()
     if (setCookie) headers.append("Set-Cookie", setCookie)
     return { userId, headers }
@@ -46,12 +46,30 @@ test("a caller without a session gets the 401 problem and no handler runs", asyn
     expect(response.status).toBe(401)
     expect(response.headers.get("Content-Type")).toBe("application/problem+json")
     expect(response.headers.get("Cache-Control")).toBe("no-store")
-    expect(response.headers.get("WWW-Authenticate")).toBe("Bearer")
+    expect(response.headers.get("WWW-Authenticate")).toBe('Bearer realm="api"')
     expect(await response.json()).toMatchObject({ status: 401, title: "Unauthorized" })
   }
   // Without a cookie no session can be at risk, so a write with no Origin is just unauthenticated.
   expect((await call("PUT")).status).toBe(401)
   expect(handler).not.toHaveBeenCalled()
+})
+
+test("a rejected token gets a challenge that says so, and a valid one writes from anywhere", async () => {
+  const { call, authenticate } = setup(null)
+  authenticate.mockResolvedValueOnce({
+    userId: null,
+    headers: new Headers(),
+    error: "invalid_token",
+  })
+  const rejected = await call("PUT", { Authorization: "Bearer x" })
+  expect(rejected.status).toBe(401)
+  expect(rejected.headers.get("WWW-Authenticate")).toBe('Bearer realm="api", error="invalid_token"')
+
+  const accepted = await setup("user-1").call("PUT", {
+    Authorization: "Bearer x",
+    Origin: "https://evil.example",
+  })
+  expect(accepted.status).toBe(200)
 })
 
 test("cookies from authenticate reach every response, whether or not the caller is signed in", async () => {

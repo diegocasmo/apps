@@ -33,6 +33,10 @@ export const problem = <S extends ProblemStatus>(status: S, detail: string) => (
 // requests with an Authorization header, not cookie-authenticated ones.
 export const noStore = z.object({ "Cache-Control": z.literal("no-store") })
 
+export type BearerError = "invalid_token"
+export const bearerChallenge = (error?: BearerError) =>
+  error ? `Bearer realm="api", error="${error}"` : 'Bearer realm="api"'
+
 export const problemResponse = (
   description: string,
   example: ReturnType<typeof problem>,

@@ -1,7 +1,7 @@
 "use client"
-import { createAuthClient } from "better-auth/client"
+import { authClient } from "../auth-client"
 
-const { signIn, signOut } = createAuthClient()
+const { signIn, signOut } = authClient
 
 export function SignIn({ email }: { email: string | undefined }) {
   if (!email) {
