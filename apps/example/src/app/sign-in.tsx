@@ -4,7 +4,19 @@ import { localSignInBody } from "@apps/auth/local-sign-in-body"
 import { useActionState } from "react"
 import { authClient } from "../auth-client"
 
-const { signIn, signOut } = authClient
+async function signInWithGoogle() {
+  const { error } = await authClient.signIn
+    .social({ provider: "google", callbackURL: "/" })
+    .catch(() => ({ error: { message: undefined } }))
+  return error ? (error.message ?? "Sign-in failed.") : undefined
+}
+
+async function signOutHere() {
+  const { error } = await authClient.signOut().catch(() => ({ error: { message: undefined } }))
+  if (error) return error.message ?? "Sign-out failed."
+  location.reload()
+  return undefined
+}
 
 type LocalSignInState = { email: string; error?: string }
 
@@ -37,28 +49,42 @@ function LocalSignIn() {
   )
 }
 
+function GoogleSignIn() {
+  const [error, action, pending] = useActionState(signInWithGoogle, undefined)
+  return (
+    <form action={action}>
+      <button type="submit" disabled={pending}>
+        Sign in with Google
+      </button>
+      {error && <span role="alert"> {error}</span>}
+    </form>
+  )
+}
+
+function SignOut() {
+  const [error, action, pending] = useActionState(signOutHere, undefined)
+  return (
+    <form action={action} style={{ display: "inline" }}>
+      <button type="submit" disabled={pending}>
+        Sign out
+      </button>
+      {error && <span role="alert"> {error}</span>}
+    </form>
+  )
+}
+
 export function SignIn({ email }: { email: string | undefined }) {
   if (!email) {
     return (
       <>
-        <p>
-          <button
-            type="button"
-            onClick={() => signIn.social({ provider: "google", callbackURL: "/" })}
-          >
-            Sign in with Google
-          </button>
-        </p>
+        <GoogleSignIn />
         {isDevelopment() && <LocalSignIn />}
       </>
     )
   }
   return (
-    <p>
-      Signed in as {email}.{" "}
-      <button type="button" onClick={() => signOut().then(() => location.reload())}>
-        Sign out
-      </button>
-    </p>
+    <div>
+      Signed in as {email}. <SignOut />
+    </div>
   )
 }

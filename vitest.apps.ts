@@ -36,6 +36,7 @@ export default defineConfig({
           exclude: [...configDefaults.exclude, "src/**/*.{server,db}.test.{ts,tsx}"],
           // React Testing Library only cleans up between tests when afterEach is global.
           globals: true,
+          setupFiles: [fileURLToPath(new URL("test/no-console-errors.ts", import.meta.url))],
         },
       },
       {

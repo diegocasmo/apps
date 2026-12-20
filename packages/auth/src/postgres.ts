@@ -1,4 +1,7 @@
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
 import { z } from "zod"
+
+export type Db = PgDatabase<PgQueryResultHKT>
 
 const postgresError = z.object({
   cause: z.object({ code: z.string(), constraint: z.string().optional() }),

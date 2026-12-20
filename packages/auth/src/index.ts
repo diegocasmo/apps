@@ -2,16 +2,16 @@ import { ok } from "node:assert"
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { isAPIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
 import { oauthProvider } from "@better-auth/oauth-provider"
 import { apiResource, apiTokens, oauthProviderOptions } from "./api-tokens"
 import { isDevelopment } from "./development"
 import { localSignIn } from "./local-sign-in"
 import { membership, organization, ownedBy } from "./organization"
-import { isUniqueViolation } from "./postgres"
-import * as schema from "./schema"
+import { connections } from "./connections"
 
-type Db = PgDatabase<PgQueryResultHKT>
+export { connectionsOf } from "./connections"
+import { type Db, isUniqueViolation } from "./postgres"
+import * as schema from "./schema"
 
 export type AuthSettings = {
   db: Db
@@ -49,7 +49,7 @@ async function ensureOrganization(db: Db, userId: string) {
 
 // Better Auth serves about 30 routes. Serve only those the app uses, so an upgrade or plugin
 // can't add one, such as a route that changes organizations or memberships.
-const served = new Set([
+export const servedPaths = [
   "/sign-in/social",
   "/callback/google",
   "/sign-out",
@@ -58,11 +58,15 @@ const served = new Set([
   "/oauth2/consent",
   "/oauth2/token",
   "/oauth2/revoke",
-])
+  "/connections",
+  "/connections/disconnect",
+] as const
+export const localSignInPath = "/sign-in/local"
+const served = new Set<string>(servedPaths)
 
 export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
   const local = isDevelopment()
-  const paths = local ? new Set([...served, "/sign-in/local"]) : served
+  const paths = local ? new Set([...served, localSignInPath]) : served
   const provider = oauthProviderOptions(baseURL)
   const auth = betterAuth({
     baseURL,
@@ -102,7 +106,8 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
     plugins: [
       accountIdentity,
       oauthProvider(provider),
-      apiTokens(apiResource(baseURL)),
+      apiTokens(apiResource(baseURL), db),
+      connections(db),
       ...(local ? [localSignIn] : []),
     ],
   })

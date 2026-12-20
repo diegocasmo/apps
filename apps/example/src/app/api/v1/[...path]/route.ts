@@ -1,14 +1,4 @@
-import { authenticate } from "@apps/auth"
-import { createApi } from "@apps/api/server"
-import { getAuth } from "../../../../auth"
-import { getDb } from "../../../../db"
-import { env } from "../../../../env"
-
-const api = createApi({
-  appOrigin: env.appOrigin,
-  authenticate: (headers) => authenticate(getAuth(), headers),
-  db: getDb,
-})
+import { api } from "../../../../api"
 
 // Next answers a method this file doesn't export with its own 405, before the API runs.
 function handle(request: Request) {

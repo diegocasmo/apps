@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm"
 import { assert, expect, onTestFinished, test, vi } from "vitest"
 import { POST as auth } from "./app/api/auth/[...all]/route"
 import { GET, OPTIONS, PATCH, PUT } from "./app/api/v1/[...path]/route"
+import { api as servedApi } from "./api"
 import { getAuth } from "./auth"
 import { getDb } from "./db"
 import { env } from "./env"
@@ -180,11 +181,6 @@ test("two owners with the same organization name each read only their own", asyn
     expect(await list.json()).toEqual({ items: [{ id, name: "My organization" }] })
     expect(await one.json()).toEqual({ id, name: "My organization" })
   }
-  for (const path of ["", `/${orgA}`]) {
-    const anonymous = await GET(new Request(`${env.appOrigin}/api/v1/organizations${path}`))
-    expect(anonymous.status).toBe(401)
-    expect(await anonymous.json()).toEqual(unauthenticatedProblem)
-  }
 
   await getDb().update(organization).set({ name: "Acme" }).where(eq(organization.id, orgA))
   expect(await (await read(a.cookie, `/${orgA}`)).json()).toEqual({ id: orgA, name: "Acme" })
@@ -194,20 +190,64 @@ test("two owners with the same organization name each read only their own", asyn
   })
 })
 
-test("another owner's, a missing and a malformed ID get the same 404", async () => {
-  const [a, b] = [await signedIn(), await signedIn()]
-  const own = await ownedOrganizationId(a.userId)
+test("a missing and a malformed ID get the same 404", async () => {
+  const { userId, cookie } = await signedIn()
+  const own = await ownedOrganizationId(userId)
   // Postgres would match an unhyphenated ID, so only the canonical form may.
-  for (const id of [
-    await ownedOrganizationId(b.userId),
-    crypto.randomUUID(),
-    "x",
-    own.replaceAll("-", ""),
-  ]) {
-    const response = await read(a.cookie, `/${id}`)
+  for (const id of [crypto.randomUUID(), "x", own.replaceAll("-", "")]) {
+    const response = await read(cookie, `/${id}`)
     expect(response.status, id).toBe(404)
     expect(response.headers.get("Content-Type")).toBe("application/problem+json")
     expect(response.headers.get("Cache-Control")).toBe("no-store")
     expect(await response.json()).toEqual(organizationNotFound)
   }
 })
+
+type Owned = {
+  own: (userId: string) => Promise<string>
+  otherOwnerGets: (response: Response, otherUserId: string) => Promise<void>
+}
+
+const ownership: Record<string, Owned> = {
+  "GET /api/v1/organizations": {
+    own: ownedOrganizationId,
+    otherOwnerGets: async (response, otherUserId) => {
+      const id = await ownedOrganizationId(otherUserId)
+      expect(await response.json()).toEqual({ items: [{ id, name: "My organization" }] })
+    },
+  },
+  "GET /api/v1/organizations/:id": {
+    own: ownedOrganizationId,
+    otherOwnerGets: async (response) => {
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual(organizationNotFound)
+    },
+  },
+}
+
+test("every served API operation has an ownership row", () => {
+  const served = servedApi.routes
+    .filter(({ method, path }) => !(method === "ALL" && path === "/api/v1/*"))
+    .map(({ method, path }) => `${method} ${path}`)
+  expect([...new Set(served)].sort()).toEqual(Object.keys(ownership).sort())
+})
+
+test.each(Object.entries(ownership))(
+  "%s: signed out gets 401, and another owner can't see or change what the owner has",
+  async (operation, { own, otherOwnerGets }) => {
+    const [method, path] = operation.split(" ")
+    assert(method && path)
+    const [owner, other] = [await signedIn(), await signedIn()]
+    const url = `${env.appOrigin}${path.replace(":id", await own(owner.userId))}`
+
+    const anonymous = await GET(new Request(url, { method }))
+    expect(anonymous.status).toBe(401)
+    expect(await anonymous.json()).toEqual(unauthenticatedProblem)
+    await otherOwnerGets(
+      await GET(
+        new Request(url, { method, headers: { cookie: other.cookie, origin: env.appOrigin } }),
+      ),
+      other.userId,
+    )
+  },
+)

@@ -1,5 +1,8 @@
 import { headers } from "next/headers"
+import { connectionsOf } from "@apps/auth"
 import { getAuth } from "../auth"
+import { getDb } from "../db"
+import { Disconnect } from "./disconnect"
 import { SignIn } from "./sign-in"
 
 export default async function Home() {
@@ -22,6 +25,26 @@ export default async function Home() {
         Edit <code>src/app/page.tsx</code> to get started.
       </p>
       <SignIn email={session?.user.email} />
+      {session && <Connections userId={session.user.id} />}
     </main>
+  )
+}
+
+async function Connections({ userId }: { userId: string }) {
+  const items = await connectionsOf(getDb(), userId)
+  if (items.length === 0) return <p>No connected clients.</p>
+  return (
+    <>
+      <h2>Connected clients</h2>
+      <p>Disconnecting a client ends its access right away, wherever it runs.</p>
+      <ul>
+        {items.map(({ clientId, name, approvedAt }) => (
+          <li key={clientId}>
+            {name ?? clientId}, approved {approvedAt.toISOString().slice(0, 10)}.{" "}
+            <Disconnect clientId={clientId} />
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
