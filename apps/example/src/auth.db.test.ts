@@ -1,7 +1,8 @@
 import { makeSignature } from "better-auth/crypto"
+import { createAuthEndpoint } from "better-auth/api"
 import { handleOAuthUserInfo } from "better-auth/oauth2"
 import { count, eq, sql } from "drizzle-orm"
-import { beforeEach, expect, onTestFinished, test } from "vitest"
+import { assert, beforeEach, expect, onTestFinished, test } from "vitest"
 import { GET, POST } from "./app/api/auth/[...all]/route"
 import { getAuth } from "./auth"
 import { getDb } from "./db"
@@ -25,7 +26,7 @@ async function rows() {
   const counts = await Promise.all(
     Object.entries(tables).map(async ([name, table]) => [
       name,
-      (await db.select({ n: count() }).from(table))[0]!.n,
+      (await db.select({ n: count() }).from(table))[0]?.n,
     ]),
   )
   return Object.fromEntries(counts)
@@ -107,10 +108,7 @@ test("a new Google account never joins an existing user by email", async () => {
     { email: "a@example.com", name: "", emailVerified: true },
     { method: "admin" },
   )
-  const result = await handleOAuthUserInfo({ context } as never, {
-    userInfo: { id: "new-google-id", email: "a@example.com", emailVerified: true, name: "" },
-    account: { providerId: "google", accountId: "new-google-id" },
-  })
+  const result = await googleSignIn("new-google-id", "a@example.com")
   expect(result.error).toBe("account not linked")
 })
 
@@ -131,18 +129,28 @@ test("auth serves only the routes the app uses, even when signed in", async () =
 
   // A callback without its state fails, and sends the person to the error page.
   const callback = await get("/callback/google")
-  const error = new URL(callback.headers.get("location")!)
+  const location = callback.headers.get("location")
+  assert(location)
+  const error = new URL(location)
   expect(callback.status).toBe(302)
   expect(error.pathname).toBe("/api/auth/error")
   expect((await get(`/error${error.search}`)).status).toBe(200)
 })
 
+async function googleSignIn(googleId: string, email = `${googleId}@example.com`) {
+  const callback = createAuthEndpoint("/google-sign-in", { method: "POST" }, (ctx) =>
+    handleOAuthUserInfo(ctx, {
+      userInfo: { id: googleId, email, emailVerified: true, name: "" },
+      account: { providerId: "google", accountId: googleId },
+    }),
+  )
+  return callback({ context: await auth.$context })
+}
+
 async function signIn(googleId: string) {
-  const result = await handleOAuthUserInfo({ context: await auth.$context } as never, {
-    userInfo: { id: googleId, email: `${googleId}@example.com`, emailVerified: true, name: "" },
-    account: { providerId: "google", accountId: googleId },
-  })
-  return result.data!.user.id
+  const { data } = await googleSignIn(googleId)
+  assert(data)
+  return data.user.id
 }
 
 function organizations() {
@@ -180,7 +188,7 @@ test("each user gets one organization they own, and keeps its name", async () =>
   expect(rows).toHaveLength(2)
   expect(rows).toContainEqual({ id: expect.any(String), name: "Acme", owner: a })
   expect(rows).toContainEqual({ id: expect.any(String), name: "My organization", owner: b })
-  expect(rows[0]!.id).not.toBe(rows[1]!.id)
+  expect(rows[0]?.id).not.toBe(rows[1]?.id)
 })
 
 test("concurrent sign-ins create one organization", async () => {
@@ -234,7 +242,8 @@ test("the database's default times are right outside UTC", async () => {
       .values({ name: "Ada", email: "ada@example.com" })
       .returning({ createdAt: user.createdAt })
 
-    expect(Math.abs(row!.createdAt.getTime() - appTime)).toBeLessThan(1000)
+    assert(row)
+    expect(Math.abs(row.createdAt.getTime() - appTime)).toBeLessThan(1000)
   })
 })
 

@@ -6,7 +6,9 @@ import {
 } from "@better-auth/oauth-provider"
 import type { BetterAuthPlugin } from "better-auth"
 import { createAuthEndpoint, createAuthMiddleware, isAPIError } from "better-auth/api"
+import { ok } from "node:assert"
 import { z } from "zod"
+import { isUniqueViolation } from "./postgres"
 
 export const directClient = {
   clientId: "direct",
@@ -21,8 +23,6 @@ export const directClient = {
 } satisfies SchemaClient<string[]>
 
 export const apiResource = (baseURL: string) => `${baseURL}/api/v1`
-
-const uniqueViolation = "23505"
 
 const directClientDiscovery = (baseURL: string): OAuthProviderExtension => ({
   clientDiscovery: {
@@ -57,7 +57,7 @@ const directClientDiscovery = (baseURL: string): OAuthProviderExtension => ({
           return client
         })
       } catch (error) {
-        if ((error as { cause?: { code?: string } }).cause?.code !== uniqueViolation) throw error
+        if (!isUniqueViolation(error)) throw error
         const created = await adapter.findOne<SchemaClient<string[]>>({
           model: "oauthClient",
           where: [{ field: "clientId", value: clientId }],
@@ -90,8 +90,10 @@ export const apiTokens = (resource: string) =>
           matcher: (ctx) => ctx.path === "/oauth2/authorize",
           handler: createAuthMiddleware(async (ctx) => {
             const key = ctx.method === "GET" ? "query" : "body"
-            const params = ctx[key] as Record<string, unknown> | undefined
-            if (params?.client_id !== directClient.clientId || params.resource !== undefined) return
+            const parsed = z.record(z.string(), z.unknown()).safeParse(ctx[key])
+            if (!parsed.success) return
+            const params = parsed.data
+            if (params.client_id !== directClient.clientId || params.resource !== undefined) return
             return { context: { [key]: { ...params, resource } } }
           }),
         },
@@ -104,7 +106,9 @@ export const apiTokens = (resource: string) =>
         async (ctx) => {
           let token
           try {
-            const { options } = ctx.context.getPlugin("oauth-provider")!
+            const plugin = ctx.context.getPlugin("oauth-provider")
+            ok(plugin)
+            const { options } = plugin
             token = await getOAuthProviderApi(ctx, options).requireActiveAccessToken(ctx.body.token)
           } catch (error) {
             if (isAPIError(error) && [400, 401].includes(error.statusCode)) return { userId: null }
@@ -114,10 +118,9 @@ export const apiTokens = (resource: string) =>
           const valid =
             token.iss === ctx.context.baseURL &&
             token.aud === resource &&
-            typeof token.sub === "string" &&
             scopes.includes("api") &&
             token.cnf === undefined
-          return { userId: valid ? token.sub! : null }
+          return { userId: valid && typeof token.sub === "string" ? token.sub : null }
         },
       ),
     },

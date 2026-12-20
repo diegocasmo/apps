@@ -7,12 +7,20 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "typescript/no-explicit-any": "error",
-    "node/no-process-env": "error"
+    "node/no-process-env": "error",
+    "typescript/consistent-type-assertions": [
+      "error",
+      {
+        "assertionStyle": "never"
+      }
+    ],
+    "typescript/no-non-null-assertion": "error"
   },
   "overrides": [
     {
       "files": [
         "apps/*/src/env.ts",
+        "packages/auth/src/development.ts",
         "packages/db/src/config.ts",
         "packages/db/src/index.ts",
         "packages/db/src/test-database.ts"

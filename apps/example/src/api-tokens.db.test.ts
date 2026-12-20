@@ -3,7 +3,8 @@ import { authenticate } from "@apps/auth"
 import { makeSignature } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 import { createHash, randomBytes } from "node:crypto"
-import { expect, test } from "vitest"
+import { assert, expect, test } from "vitest"
+import { z } from "zod"
 import { GET as authGet, POST as authPost } from "./app/api/auth/[...all]/route"
 import { GET } from "./app/api/v1/[...path]/route"
 import { getAuth } from "./auth"
@@ -53,7 +54,9 @@ async function authorize(cookie: string, resources: string[] = [api]) {
     url.searchParams.set(key, value)
   for (const resource of resources) url.searchParams.append("resource", resource)
   const response = await authGet(new Request(url, { headers: { cookie } }))
-  return { location: new URL(response.headers.get("location")!, env.appOrigin), verifier, state }
+  const location = response.headers.get("location")
+  assert(location)
+  return { location: new URL(location, env.appOrigin), verifier, state }
 }
 
 async function consent(cookie: string, location: URL) {
@@ -68,17 +71,21 @@ async function consent(cookie: string, location: URL) {
   return new URL((await response.json()).url)
 }
 
+const tokens = z.object({ access_token: z.string(), refresh_token: z.string() })
+
 async function exchange({ verifier, state }: { verifier: string; state: string }, callback: URL) {
   expect(callback.origin + callback.pathname).toBe(redirectUri)
   expect(callback.searchParams.get("state")).toBe(state)
+  const code = callback.searchParams.get("code")
+  assert(code)
   const response = await token({
     grant_type: "authorization_code",
-    code: callback.searchParams.get("code")!,
+    code,
     redirect_uri: redirectUri,
     code_verifier: verifier,
   })
   expect(response.status).toBe(200)
-  return (await response.json()) as { access_token: string; refresh_token: string }
+  return tokens.parse(await response.json())
 }
 
 async function approve(cookie: string, resources?: string[]) {
@@ -119,7 +126,10 @@ test("a client that lost a refresh response can retry it and keep its grant", as
   const { refresh_token } = await approve((await signedIn()).cookie)
   const refresh = { grant_type: "refresh_token", refresh_token }
   const renewed = await (await token(refresh)).json()
-  expect(await (await token(refresh)).json()).toEqual(renewed)
+  expect(await (await token(refresh)).json()).toEqual({
+    ...renewed,
+    expires_in: expect.any(Number),
+  })
   const again = await token({ grant_type: "refresh_token", refresh_token: renewed.refresh_token })
   expect((await organizations(bearer((await again.json()).access_token))).status).toBe(200)
 })

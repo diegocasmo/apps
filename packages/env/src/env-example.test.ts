@@ -18,7 +18,7 @@ test.each(names)("%s lists every setting it reads in .env.example", (app) => {
   const source = readFileSync(`${apps}${app}/src/env.ts`, "utf8")
   // Only `process.env.NAME` can be checked, so any other access fails.
   expect(source.replace(/process\.env\.\w+/g, "")).not.toContain("process.env")
-  const read = [...source.matchAll(/process\.env\.(\w+)/g)].map(([, name]) => name)
+  const read = source.match(/(?<=process\.env\.)\w+/g) ?? []
   const listed = Object.keys(parseEnv(readFileSync(`${apps}${app}/.env.example`, "utf8")))
-  expect(read.filter((name) => !listed.includes(name!))).toEqual([])
+  expect(read.filter((name) => !listed.includes(name))).toEqual([])
 })

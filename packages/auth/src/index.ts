@@ -1,10 +1,14 @@
+import { ok } from "node:assert"
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { isAPIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
 import { oauthProvider } from "@better-auth/oauth-provider"
 import { apiResource, apiTokens, oauthProviderOptions } from "./api-tokens"
+import { isDevelopment } from "./development"
+import { localSignIn } from "./local-sign-in"
 import { membership, organization, ownedBy } from "./organization"
+import { isUniqueViolation } from "./postgres"
 import * as schema from "./schema"
 
 type Db = PgDatabase<PgQueryResultHKT>
@@ -34,13 +38,12 @@ async function ensureOrganization(db: Db, userId: string) {
         .insert(organization)
         .values({ name: "My organization" })
         .returning({ id: organization.id })
-      await tx.insert(membership).values({ userId, organizationId: created!.id, role: "owner" })
+      ok(created)
+      await tx.insert(membership).values({ userId, organizationId: created.id, role: "owner" })
     })
   } catch (error) {
     // A concurrent sign-in created it first, and the rollback dropped this organization.
-    const cause = (error as { cause?: { code?: string; constraint?: string } }).cause
-    if (cause?.code !== "23505" || cause.constraint !== "membership_owner_per_user_uidx")
-      throw error
+    if (!isUniqueViolation(error, "membership_owner_per_user_uidx")) throw error
   }
 }
 
@@ -58,6 +61,8 @@ const served = new Set([
 ])
 
 export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
+  const local = isDevelopment()
+  const paths = local ? new Set([...served, "/sign-in/local"]) : served
   const provider = oauthProviderOptions(baseURL)
   const auth = betterAuth({
     baseURL,
@@ -94,12 +99,17 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
       },
     },
     // No nextCookies: callers return Better Auth's cookies themselves (see auth.db.test.ts).
-    plugins: [accountIdentity, oauthProvider(provider), apiTokens(apiResource(baseURL))],
+    plugins: [
+      accountIdentity,
+      oauthProvider(provider),
+      apiTokens(apiResource(baseURL)),
+      ...(local ? [localSignIn] : []),
+    ],
   })
   const { handler } = auth
   // fetch is Better Auth's other name for handler.
   auth.handler = auth.fetch = async (request) =>
-    served.has(new URL(request.url).pathname.replace(/^\/api\/auth/, ""))
+    paths.has(new URL(request.url).pathname.replace(/^\/api\/auth/, ""))
       ? handler(request)
       : new Response(null, { status: 404 })
   return auth

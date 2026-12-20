@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest"
+import { assert, expect, test, vi } from "vitest"
 import { createDb } from "./index"
 
 test("requires a verified TLS connection with channel binding", async () => {
@@ -6,7 +6,8 @@ test("requires a verified TLS connection with channel binding", async () => {
   vi.stubEnv("VITEST", "")
   const db = createDb("postgresql://user:secret@db.example.com/app?sslmode=require")
   const { connectionString, enableChannelBinding } = db.$client.options
-  expect(new URL(connectionString!).searchParams.get("sslmode")).toBe("verify-full")
+  assert(connectionString)
+  expect(new URL(connectionString).searchParams.get("sslmode")).toBe("verify-full")
   expect(enableChannelBinding).toBe(true)
   await db.$client.end()
 })
