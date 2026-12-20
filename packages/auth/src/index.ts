@@ -4,6 +4,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
 import { oauthProvider } from "@better-auth/oauth-provider"
 import { apiResource, apiTokens, oauthProviderOptions } from "./api-tokens"
+import { isDevelopment } from "./development"
+import { localSignIn } from "./local-sign-in"
 import { membership, organization, ownedBy } from "./organization"
 import * as schema from "./schema"
 
@@ -58,6 +60,8 @@ const served = new Set([
 ])
 
 export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
+  const local = isDevelopment()
+  const paths = local ? new Set([...served, "/sign-in/local"]) : served
   const provider = oauthProviderOptions(baseURL)
   const auth = betterAuth({
     baseURL,
@@ -94,12 +98,17 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
       },
     },
     // No nextCookies: callers return Better Auth's cookies themselves (see auth.db.test.ts).
-    plugins: [accountIdentity, oauthProvider(provider), apiTokens(apiResource(baseURL))],
+    plugins: [
+      accountIdentity,
+      oauthProvider(provider),
+      apiTokens(apiResource(baseURL)),
+      ...(local ? [localSignIn] : []),
+    ],
   })
   const { handler } = auth
   // fetch is Better Auth's other name for handler.
   auth.handler = auth.fetch = async (request) =>
-    served.has(new URL(request.url).pathname.replace(/^\/api\/auth/, ""))
+    paths.has(new URL(request.url).pathname.replace(/^\/api\/auth/, ""))
       ? handler(request)
       : new Response(null, { status: 404 })
   return auth
