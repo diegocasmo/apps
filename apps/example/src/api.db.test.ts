@@ -3,7 +3,7 @@ import { createApi } from "@apps/api/server"
 import { authenticate } from "@apps/auth"
 import { makeSignature } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
-import { expect, onTestFinished, test, vi } from "vitest"
+import { assert, expect, onTestFinished, test, vi } from "vitest"
 import { POST as auth } from "./app/api/auth/[...all]/route"
 import { GET, OPTIONS, PATCH, PUT } from "./app/api/v1/[...path]/route"
 import { getAuth } from "./auth"
@@ -95,7 +95,9 @@ test("a session due for renewal gets a week from now, in the row and the cookie"
 
   const response = await setup().call("GET", { cookie })
 
-  expect((await expiresAt(token))!.getTime()).toBeGreaterThan(Date.now() + 7 * day - 60_000)
+  const expires = await expiresAt(token)
+  assert(expires)
+  expect(expires.getTime()).toBeGreaterThan(Date.now() + 7 * day - 60_000)
   const [renewed] = response.headers.getSetCookie()
   expect(renewed).toMatch(new RegExp(`^${name}=${token}\\..*Max-Age=${(7 * day) / 1000}`))
 })
@@ -155,7 +157,8 @@ async function ownedOrganizationId(userId: string) {
     .select({ id: membership.organizationId })
     .from(membership)
     .where(eq(membership.userId, userId))
-  return row!.id
+  assert(row)
+  return row.id
 }
 
 const read = (cookie: string, path = "") =>

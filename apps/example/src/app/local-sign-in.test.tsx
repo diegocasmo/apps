@@ -29,7 +29,10 @@ test("the email field is locked while signing in, and keeps the typed email afte
   const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Email" })
   fireEvent.change(input, { target: { value: "typed@example.test" } })
   fireEvent.click(screen.getByRole("button", { name: "Sign in locally" }))
-  expect(request.mock.calls[0]![1]).toMatchObject({ body: { email: "typed@example.test" } })
+  expect(request).toHaveBeenCalledWith(
+    "/sign-in/local",
+    expect.objectContaining({ body: { email: "typed@example.test" } }),
+  )
   expect(input.matches(":disabled")).toBe(true)
   await act(async () => response.resolve({ data: null, error: { message: "failed" } }))
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Email" }).value).toBe(

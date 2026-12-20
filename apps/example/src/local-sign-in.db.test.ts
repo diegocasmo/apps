@@ -1,6 +1,6 @@
 import { createAuth } from "@apps/auth"
 import { eq } from "drizzle-orm"
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, assert, expect, test, vi } from "vitest"
 import { getDb } from "./db"
 import { env } from "./env"
 import { membership } from "./schema"
@@ -31,13 +31,15 @@ test("in development, local sign-in signs in by email and gives the user an orga
   const signedIn = async () => {
     const response = await signInLocally("development", "a@example.test")
     expect(response.status).toBe(200)
-    const cookie = response.headers.getSetCookie()[0]!.split(";")[0]!
+    const [cookie] = response.headers.getSetCookie()[0]?.split(";") ?? []
+    assert(cookie)
     return authFor("development").api.getSession({ headers: new Headers({ cookie }) })
   }
   const first = await signedIn()
-  expect(first?.user.email).toBe("a@example.test")
-  expect((await signedIn())?.user.id).toBe(first!.user.id)
-  const owned = await getDb().select().from(membership).where(eq(membership.userId, first!.user.id))
+  assert(first)
+  expect(first.user.email).toBe("a@example.test")
+  expect((await signedIn())?.user.id).toBe(first.user.id)
+  const owned = await getDb().select().from(membership).where(eq(membership.userId, first.user.id))
   expect(owned).toHaveLength(1)
 })
 

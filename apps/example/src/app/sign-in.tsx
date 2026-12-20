@@ -1,6 +1,7 @@
 "use client"
 import { isDevelopment } from "@apps/auth/development"
 import { useActionState } from "react"
+import { z } from "zod"
 import { authClient } from "../auth-client"
 
 const { signIn, signOut } = authClient
@@ -8,7 +9,7 @@ const { signIn, signOut } = authClient
 type LocalSignInState = { email: string; error?: string }
 
 async function signInLocally(_: LocalSignInState, form: FormData): Promise<LocalSignInState> {
-  const email = form.get("email") as string
+  const email = z.string().parse(form.get("email"))
   const { data, error } = await authClient
     .$fetch<{ redirect?: boolean }>("/sign-in/local", { method: "POST", body: { email } })
     .catch(() => ({ data: null, error: { message: undefined } }))

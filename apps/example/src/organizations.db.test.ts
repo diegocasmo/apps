@@ -1,6 +1,6 @@
 import { ownedOrganizations } from "@apps/api/server"
 import { eq, sql } from "drizzle-orm"
-import { expect, test } from "vitest"
+import { assert, expect, test } from "vitest"
 import { getDb } from "./db"
 import { membership, organization, user } from "./schema"
 
@@ -11,12 +11,14 @@ async function newUser() {
     .insert(user)
     .values({ name: "", email: `${crypto.randomUUID()}@example.com` })
     .returning()
-  return row!.id
+  assert(row)
+  return row.id
 }
 
 async function newOrganization(name = "My organization") {
   const [row] = await db.insert(organization).values({ name }).returning()
-  return row!.id
+  assert(row)
+  return row.id
 }
 
 async function own(userId: string, organizationId: string) {

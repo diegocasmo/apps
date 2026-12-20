@@ -12,18 +12,24 @@ export default async function Consent({ searchParams }: Props) {
     for (const item of [value ?? []].flat()) query.append(key, item)
   const auth = getAuth()
   // The provider signed this query; anyone can link here with values of their choosing.
-  if (!(await verifyOAuthQueryParams(query.toString(), (await auth.$context).secret)))
+  const clientId = query.get("client_id")
+  const redirectUri = query.get("redirect_uri")
+  if (
+    !clientId ||
+    !redirectUri ||
+    !(await verifyOAuthQueryParams(query.toString(), (await auth.$context).secret))
+  )
     return (
       <Problem text="This approval link is invalid or has expired. Start again from the app." />
     )
   const client = await auth.api
     .getOAuthClientPublic({
-      query: { client_id: query.get("client_id")! },
+      query: { client_id: clientId },
       headers: requestHeaders,
     })
     .catch(() => null)
   if (!client) return <Problem text="Sign in, then start again from the app." />
-  const redirect = new URL(query.get("redirect_uri")!)
+  const redirect = new URL(redirectUri)
   return (
     <main>
       <h1>Allow access?</h1>
