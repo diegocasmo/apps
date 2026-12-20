@@ -1,5 +1,5 @@
-# Older mise rejects the signature on the pinned pnpm release.
-min_version = "2026.12.14"
+# Older mise on macOS fails to verify release attestations: Sigstore needs TLS 1.3.
+min_version = "2026.12.2"
 
 [tools]
 node = "26.15.0"
