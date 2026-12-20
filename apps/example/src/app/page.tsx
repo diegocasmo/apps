@@ -36,7 +36,7 @@ async function Connections({ userId }: { userId: string }) {
   return (
     <>
       <h2>Connected clients</h2>
-      <p>Disconnecting one ends its access on every device at once.</p>
+      <p>Disconnecting a client ends its access right away, wherever it runs.</p>
       <ul>
         {items.map(({ clientId, name, approvedAt }) => (
           <li key={clientId}>
