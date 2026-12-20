@@ -44,7 +44,11 @@ export function createApi({ appOrigin, authenticate, db }: ApiSettings) {
     const { userId, headers } = await authenticate(c.req.raw.headers)
     const cookies = headers.getSetCookie()
     if (!userId) {
-      const response = problemJson(unauthenticatedProblem, { "WWW-Authenticate": "Bearer" })
+      // RFC 6750 §3: the error tells a client its token failed, so it can refresh it.
+      const challenge = c.req.header("Authorization")
+        ? 'Bearer realm="api", error="invalid_token"'
+        : 'Bearer realm="api"'
+      const response = problemJson(unauthenticatedProblem, { "WWW-Authenticate": challenge })
       for (const cookie of cookies) response.headers.append("Set-Cookie", cookie)
       return response
     }

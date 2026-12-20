@@ -161,9 +161,11 @@
               "WWW-Authenticate": {
                 "schema": {
                   "type": "string",
-                  "example": "Bearer"
+                  "description": "Adds `error=\"invalid_token\"` when the request sent a token. Refresh it, then retry.",
+                  "example": "Bearer realm=\"api\""
                 },
-                "required": true
+                "required": true,
+                "description": "Adds `error=\"invalid_token\"` when the request sent a token. Refresh it, then retry."
               }
             },
             "content": {
@@ -235,9 +237,11 @@
               "WWW-Authenticate": {
                 "schema": {
                   "type": "string",
-                  "example": "Bearer"
+                  "description": "Adds `error=\"invalid_token\"` when the request sent a token. Refresh it, then retry.",
+                  "example": "Bearer realm=\"api\""
                 },
-                "required": true
+                "required": true,
+                "description": "Adds `error=\"invalid_token\"` when the request sent a token. Refresh it, then retry."
               }
             },
             "content": {
@@ -370,9 +374,11 @@
               "WWW-Authenticate": {
                 "schema": {
                   "type": "string",
-                  "example": "Bearer"
+                  "description": "Adds `error=\"invalid_token\"` when the request sent a token. Refresh it, then retry.",
+                  "example": "Bearer realm=\"api\""
                 },
-                "required": true
+                "required": true,
+                "description": "Adds `error=\"invalid_token\"` when the request sent a token. Refresh it, then retry."
               }
             },
             "content": {

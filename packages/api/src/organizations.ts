@@ -32,7 +32,11 @@ const organizationList = z
 const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } })
 
 const unauthenticated = problemResponse("Unauthenticated", unauthenticatedProblem, {
-  "WWW-Authenticate": z.string().meta({ example: "Bearer" }),
+  "WWW-Authenticate": z.string().meta({
+    description:
+      'Adds `error="invalid_token"` when the request sent a token. Refresh it, then retry.',
+    example: 'Bearer realm="api"',
+  }),
 })
 
 export const organizationNotFound = problem(

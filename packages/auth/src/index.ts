@@ -2,6 +2,8 @@ import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { isAPIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core"
+import { oauthProvider } from "@better-auth/oauth-provider"
+import { apiResource, apiTokens, oauthProviderOptions } from "./api-tokens"
 import { membership, organization, ownedBy } from "./organization"
 import * as schema from "./schema"
 
@@ -44,9 +46,19 @@ async function ensureOrganization(db: Db, userId: string) {
 
 // Better Auth serves about 30 routes. Serve only those the app uses, so an upgrade or plugin
 // can't add one, such as a route that changes organizations or memberships.
-const served = new Set(["/sign-in/social", "/callback/google", "/sign-out", "/error"])
+const served = new Set([
+  "/sign-in/social",
+  "/callback/google",
+  "/sign-out",
+  "/error",
+  "/oauth2/authorize",
+  "/oauth2/consent",
+  "/oauth2/token",
+  "/oauth2/revoke",
+])
 
 export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
+  const provider = oauthProviderOptions(baseURL)
   const auth = betterAuth({
     baseURL,
     secret,
@@ -82,7 +94,7 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
       },
     },
     // No nextCookies: callers return Better Auth's cookies themselves (see auth.db.test.ts).
-    plugins: [accountIdentity],
+    plugins: [accountIdentity, oauthProvider(provider), apiTokens(apiResource(baseURL))],
   })
   const { handler } = auth
   // fetch is Better Auth's other name for handler.
@@ -93,7 +105,17 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
   return auth
 }
 
-export async function authenticateSession(auth: ReturnType<typeof createAuth>, headers: Headers) {
+// With an Authorization header, only the token counts: a bad token never falls back to the
+// session, so a client never acts as whoever the browser happens to be signed in as.
+export async function authenticate(auth: ReturnType<typeof createAuth>, headers: Headers) {
+  const authorization = headers.get("authorization")
+  if (authorization === null) return authenticateSession(auth, headers)
+  const token = /^Bearer +(\S+) *$/i.exec(authorization)?.[1]
+  const { userId } = token ? await auth.api.verifyApiToken({ body: { token } }) : { userId: null }
+  return { userId, headers: new Headers() }
+}
+
+async function authenticateSession(auth: ReturnType<typeof createAuth>, headers: Headers) {
   try {
     const { headers: set, response } = await auth.api.getSession({ headers, returnHeaders: true })
     return { userId: response?.user.id ?? null, headers: set }

@@ -46,12 +46,24 @@ test("a caller without a session gets the 401 problem and no handler runs", asyn
     expect(response.status).toBe(401)
     expect(response.headers.get("Content-Type")).toBe("application/problem+json")
     expect(response.headers.get("Cache-Control")).toBe("no-store")
-    expect(response.headers.get("WWW-Authenticate")).toBe("Bearer")
+    expect(response.headers.get("WWW-Authenticate")).toBe('Bearer realm="api"')
     expect(await response.json()).toMatchObject({ status: 401, title: "Unauthorized" })
   }
   // Without a cookie no session can be at risk, so a write with no Origin is just unauthenticated.
   expect((await call("PUT")).status).toBe(401)
   expect(handler).not.toHaveBeenCalled()
+})
+
+test("a rejected token gets a challenge that says so, and a valid one writes from anywhere", async () => {
+  const rejected = await setup(null).call("PUT", { Authorization: "Bearer x" })
+  expect(rejected.status).toBe(401)
+  expect(rejected.headers.get("WWW-Authenticate")).toBe('Bearer realm="api", error="invalid_token"')
+
+  const accepted = await setup("user-1").call("PUT", {
+    Authorization: "Bearer x",
+    Origin: "https://evil.example",
+  })
+  expect(accepted.status).toBe(200)
 })
 
 test("cookies from authenticate reach every response, whether or not the caller is signed in", async () => {

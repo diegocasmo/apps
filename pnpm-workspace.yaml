@@ -3,6 +3,7 @@ packages:
   - packages/*
 
 catalog:
+  "@better-auth/oauth-provider": 1.7.30
   "@hono/zod-openapi": 1.6.4
   "@testing-library/dom": 10.4.2
   "@testing-library/react": 16.3.3

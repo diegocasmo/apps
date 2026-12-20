@@ -1,3 +1,6 @@
+# Older mise rejects the signature on the pinned pnpm release.
+min_version = "2026.12.14"
+
 [tools]
 node = "26.15.0"
 pnpm = "12.29.0"

@@ -126,6 +126,8 @@ test("auth serves only the routes the app uses, even when signed in", async () =
 
   expect((await call("/delete-user", { body: "{}", headers: { cookie } })).status).toBe(404)
   expect((await get("/list-sessions")).status).toBe(404)
+  expect((await get("/oauth2/public-client?client_id=direct")).status).toBe(404)
+  expect((await call("/oauth2/introspect", { body: "{}", headers: { cookie } })).status).toBe(404)
 
   // A callback without its state fails, and sends the person to the error page.
   const callback = await get("/callback/google")

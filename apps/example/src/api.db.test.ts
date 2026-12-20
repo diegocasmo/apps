@@ -1,6 +1,6 @@
 import { organizationNotFound, unauthenticatedProblem } from "@apps/api"
 import { createApi } from "@apps/api/server"
-import { authenticateSession } from "@apps/auth"
+import { authenticate } from "@apps/auth"
 import { makeSignature } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 import { expect, onTestFinished, test, vi } from "vitest"
@@ -29,7 +29,7 @@ function setup() {
   const handler = vi.fn()
   const api = createApi({
     appOrigin: env.appOrigin,
-    authenticate: (headers) => authenticateSession(getAuth(), headers),
+    authenticate: (headers) => authenticate(getAuth(), headers),
     db: getDb,
   })
   api.on(["GET", "PUT"], "/probe", (c) => {
