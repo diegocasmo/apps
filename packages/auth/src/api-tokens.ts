@@ -8,8 +8,6 @@ import type { BetterAuthPlugin } from "better-auth"
 import { createAuthEndpoint, createAuthMiddleware, isAPIError } from "better-auth/api"
 import { z } from "zod"
 
-// The client a script or terminal uses: public, so it proves itself with PKCE, and it may
-// listen on any loopback port (RFC 8252 §7.3).
 export const directClient = {
   clientId: "direct",
   name: "Direct client",
@@ -24,7 +22,8 @@ export const directClient = {
 
 export const apiResource = (baseURL: string) => `${baseURL}/api/v1`
 
-// Created on first use, so every app and environment gets it with nothing to run.
+const uniqueViolation = "23505"
+
 const directClientDiscovery = (baseURL: string): OAuthProviderExtension => ({
   clientDiscovery: {
     id: "direct-client",
@@ -58,8 +57,7 @@ const directClientDiscovery = (baseURL: string): OAuthProviderExtension => ({
           return client
         })
       } catch (error) {
-        // A concurrent first request created it.
-        if ((error as { cause?: { code?: string } }).cause?.code !== "23505") throw error
+        if ((error as { cause?: { code?: string } }).cause?.code !== uniqueViolation) throw error
         const created = await adapter.findOne<SchemaClient<string[]>>({
           model: "oauthClient",
           where: [{ field: "clientId", value: clientId }],
@@ -75,25 +73,20 @@ export function oauthProviderOptions(baseURL: string) {
   return {
     loginPage: "/",
     consentPage: "/consent",
-    // Opaque tokens can be revoked; Better Auth's JWT access tokens can't.
     disableJwtPlugin: true,
     scopes: ["api", "offline_access"],
     grantTypes: ["authorization_code", "refresh_token"],
-    // Lets a client retry a refresh whose response it lost, without losing its grant.
     refreshTokenReuseInterval: 30,
     extensions: [directClientDiscovery(baseURL)],
   } satisfies OAuthOptions<string[]>
 }
 
-// Server only: the gate calls it in process, so tokens need no introspection client.
 export const apiTokens = (resource: string) =>
   ({
     id: "api-tokens",
     hooks: {
       before: [
         {
-          // Without a resource the provider issues a token with no audience, which the API
-          // rejects; RFC 8707 §2.1 lets the server pick a default instead.
           matcher: (ctx) => ctx.path === "/oauth2/authorize",
           handler: createAuthMiddleware(async (ctx) => {
             const key = ctx.method === "GET" ? "query" : "body"
@@ -111,17 +104,13 @@ export const apiTokens = (resource: string) =>
         async (ctx) => {
           let token
           try {
-            // The provider's own options, with the defaults it filled in when it started.
             const { options } = ctx.context.getPlugin("oauth-provider")!
             token = await getOAuthProviderApi(ctx, options).requireActiveAccessToken(ctx.body.token)
           } catch (error) {
-            // Unknown, expired and revoked tokens; anything else is our failure.
             if (isAPIError(error) && [400, 401].includes(error.statusCode)) return { userId: null }
             throw error
           }
           const scopes = typeof token.scope === "string" ? token.scope.split(" ") : []
-          // The provider only says the token is active. A token for this app's MCP endpoint,
-          // or for several resources at once, must not open the API.
           const valid =
             token.iss === ctx.context.baseURL &&
             token.aud === resource &&

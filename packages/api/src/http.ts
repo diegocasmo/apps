@@ -33,7 +33,6 @@ export const problem = <S extends ProblemStatus>(status: S, detail: string) => (
 // requests with an Authorization header, not cookie-authenticated ones.
 export const noStore = z.object({ "Cache-Control": z.literal("no-store") })
 
-// RFC 6750 §3: the error tells a client its token failed, so it can refresh it.
 export type BearerError = "invalid_token"
 export const bearerChallenge = (error?: BearerError) =>
   error ? `Bearer realm="api", error="${error}"` : 'Bearer realm="api"'

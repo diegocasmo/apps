@@ -105,8 +105,6 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
   return auth
 }
 
-// With an Authorization header, only the token counts: a bad token never falls back to the
-// session, so a client never acts as whoever the browser happens to be signed in as.
 export async function authenticate(auth: ReturnType<typeof createAuth>, headers: Headers) {
   const authorization = headers.get("authorization")
   if (authorization === null) return authenticateSession(auth, headers)

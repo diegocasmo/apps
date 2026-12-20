@@ -37,7 +37,6 @@ const auth = (path: string, body: Record<string, string>) =>
 const token = (body: Record<string, string>) =>
   auth("/oauth2/token", { client_id: "direct", ...body })
 
-// An empty resources list sends none.
 async function authorize(cookie: string, resources: string[] = [api]) {
   const verifier = randomBytes(32).toString("base64url")
   const state = randomBytes(8).toString("hex")
@@ -114,7 +113,12 @@ test("an approved client reads the API as its owner, and renews after the owner 
   const refresh = { grant_type: "refresh_token", refresh_token: tokens.refresh_token }
   const renewed = await (await token(refresh)).json()
   expect((await organizations(bearer(renewed.access_token))).status).toBe(200)
-  // A client that lost the response can retry and get the same tokens.
+})
+
+test("a client that lost a refresh response can retry it and keep its grant", async () => {
+  const { refresh_token } = await approve((await signedIn()).cookie)
+  const refresh = { grant_type: "refresh_token", refresh_token }
+  const renewed = await (await token(refresh)).json()
   expect(await (await token(refresh)).json()).toEqual(renewed)
   const again = await token({ grant_type: "refresh_token", refresh_token: renewed.refresh_token })
   expect((await organizations(bearer((await again.json()).access_token))).status).toBe(200)
