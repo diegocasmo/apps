@@ -2,6 +2,7 @@ import type { BetterAuthPlugin } from "better-auth"
 import { createAuthEndpoint } from "better-auth/api"
 import { setSessionCookie } from "better-auth/cookies"
 import { z } from "zod"
+import { localSignInBody } from "./local-sign-in-body"
 
 export const localSignIn = {
   id: "local-sign-in",
@@ -10,7 +11,7 @@ export const localSignIn = {
       "/sign-in/local",
       {
         method: "POST",
-        body: z.object({ email: z.email(), oauth_query: z.string().optional() }),
+        body: localSignInBody.extend({ oauth_query: z.string().optional() }),
       },
       async (ctx) => {
         const { internalAdapter } = ctx.context

@@ -39,3 +39,16 @@ test("the email field is locked while signing in, and keeps the typed email afte
     "typed@example.test",
   )
 })
+
+test("an invalid email is refused before any request, and stays in the field", async () => {
+  request.mockReset()
+  render(<SignIn email={undefined} />)
+  const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Email" })
+  fireEvent.change(input, { target: { value: "typed@localhost" } })
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign in locally" })))
+  expect(request).not.toHaveBeenCalled()
+  expect(screen.getByRole("alert").textContent).toContain("Invalid email")
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Email" }).value).toBe(
+    "typed@localhost",
+  )
+})

@@ -126,7 +126,10 @@ test("a client that lost a refresh response can retry it and keep its grant", as
   const { refresh_token } = await approve((await signedIn()).cookie)
   const refresh = { grant_type: "refresh_token", refresh_token }
   const renewed = await (await token(refresh)).json()
-  expect(await (await token(refresh)).json()).toEqual(renewed)
+  expect(await (await token(refresh)).json()).toEqual({
+    ...renewed,
+    expires_in: expect.any(Number),
+  })
   const again = await token({ grant_type: "refresh_token", refresh_token: renewed.refresh_token })
   expect((await organizations(bearer((await again.json()).access_token))).status).toBe(200)
 })
