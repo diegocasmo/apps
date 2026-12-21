@@ -14,7 +14,10 @@ const succeeds = (command: string, ...args: string[]) => {
   }
 }
 
-if (base) run("git", "rev-parse", "--quiet", "--verify", `${base}^{commit}`)
+if (base && !succeeds("git", "rev-parse", "--verify", `${base}^{commit}`)) {
+  console.error(`${base} isn't a commit in this clone. Fetch it first.`)
+  process.exit(1)
+}
 for (const app of readdirSync("apps")) {
   const document = `apps/${app}/openapi.json`
   if (!existsSync(document)) {
