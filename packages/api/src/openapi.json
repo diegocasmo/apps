@@ -351,7 +351,7 @@
                 "example": {
                   "title": "Bad Request",
                   "status": 400,
-                  "detail": "Send a JSON object such as {\"name\": \"Acme Labs\"}."
+                  "detail": "Send the body as one valid JSON object."
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"

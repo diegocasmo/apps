@@ -1,4 +1,8 @@
+import { createRoute, type RouteConfig } from "@hono/zod-openapi"
 import { describe, expect, onTestFinished, test, vi } from "vitest"
+import { z } from "zod"
+import { problem, problemResponse } from "./http"
+import { updateOrganization } from "./organizations"
 import { type Authenticate, createApi } from "./server"
 
 const appOrigin = "https://app.example.com"
@@ -125,15 +129,14 @@ async function expectProblem(response: Response, status: number) {
 
 test("a method a path doesn't serve gets 405 with the methods it does, before any lookup", async () => {
   const { call, db } = setup("user-1")
-  for (const [method, path] of [
-    ["PATCH", item],
-    ["PUT", item],
-    ["DELETE", item],
-    ["POST", "organizations"],
-    ["OPTIONS", "organizations"],
+  for (const [method, path, allow] of [
+    ["PATCH", item, "GET, HEAD, PUT"],
+    ["DELETE", item, "GET, HEAD, PUT"],
+    ["POST", "organizations", "GET, HEAD"],
+    ["OPTIONS", "organizations", "GET, HEAD"],
   ] as const) {
     const response = await call(method, sameOrigin, path)
-    expect(response.headers.get("Allow"), `${method} ${path}`).toBe("GET, HEAD")
+    expect(response.headers.get("Allow"), `${method} ${path}`).toBe(allow)
     await expectProblem(response, 405)
   }
   expect(db).not.toHaveBeenCalled()
@@ -146,6 +149,79 @@ test("a method a path doesn't serve gets 405 with the methods it does, before an
     "POST",
     "PUT",
   ])
+})
+
+const documented = (status: 400 | 415 | 422) =>
+  updateOrganization.responses[status].content["application/problem+json"].example
+
+test.each([
+  ["a blank name", "application/json", '{"name": "   "}', documented(422)],
+  [
+    "a field that isn't editable",
+    "application/json",
+    '{"name": "Acme", "id": "x"}',
+    documented(422),
+  ],
+  ["malformed JSON", "application/json", '{"name":', documented(400)],
+  ["a body that isn't JSON", "text/plain", "Acme", documented(415)],
+])(
+  "an update with %s gets the documented problem before any lookup",
+  async (_, type, body, expected) => {
+    const log = vi.spyOn(console, "error")
+    onTestFinished(() => log.mockRestore())
+    const { db } = setup("user-1")
+    const api = createApi({
+      appOrigin,
+      authenticate: async () => ({ userId: "user-1", headers: new Headers() }),
+      db,
+    })
+    const response = await api.request(`${appOrigin}/api/v1/${item}`, {
+      method: "PUT",
+      headers: { ...sameOrigin, "Content-Type": type },
+      body,
+    })
+    expect(response.status).toBe(expected.status)
+    expect(response.headers.get("Content-Type")).toBe("application/problem+json")
+    expect(response.headers.get("Cache-Control")).toBe("no-store")
+    expect(await response.json()).toEqual(expected)
+    expect(db).not.toHaveBeenCalled()
+    expect(log).not.toHaveBeenCalled()
+  },
+)
+
+test("an app's own operation with a body gets its documented 422, and one without fails every request", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {})
+  onTestFinished(() => log.mockRestore())
+  const own = (responses: RouteConfig["responses"]) =>
+    createRoute({
+      method: "put",
+      path: "/projects/{project-id}",
+      request: { body: { content: { "application/json": { schema: z.object({ n: z.int() }) } } } },
+      responses,
+    })
+  const invalid = problem(422, "Send n as an integer.")
+  const app = (route: RouteConfig) => {
+    const api = createApi({
+      appOrigin,
+      authenticate: async () => ({ userId: "u", headers: new Headers() }),
+      db: vi.fn(),
+    })
+    api.openapi(route, (c) => c.json({}, 200))
+    return (n: unknown) =>
+      api.request(`${appOrigin}/api/v1/projects/p`, {
+        method: "PUT",
+        headers: { ...sameOrigin, "Content-Type": "application/json" },
+        body: JSON.stringify({ n }),
+      })
+  }
+
+  const documented = app(
+    own({ 200: { description: "ok" }, 422: problemResponse("Invalid", invalid) }),
+  )
+  expect((await documented(1)).status).toBe(200)
+  expect(await (await documented("x")).json()).toEqual(invalid)
+  const undocumented = app(own({ 200: { description: "ok" } }))
+  expect((await undocumented(1)).status).toBe(500)
 })
 
 test("a path the API doesn't serve gets the 404 problem", async () => {

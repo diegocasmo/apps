@@ -139,17 +139,23 @@ test("the app serves the API at /api/v1 behind the session gate", async () => {
   expect(put.status).toBe(403)
   // Next answers a method the route doesn't export with a bare 405, so these must reach the API.
   const organizations = `${env.appOrigin}/api/v1/organizations`
-  for (const response of [
-    await OPTIONS(new Request(organizations, { method: "OPTIONS", headers: { cookie } })),
-    await PATCH(
-      new Request(`${organizations}/${crypto.randomUUID()}`, {
-        method: "PATCH",
-        headers: { cookie, origin: env.appOrigin },
-      }),
-    ),
-  ]) {
+  for (const [response, allow] of [
+    [
+      await OPTIONS(new Request(organizations, { method: "OPTIONS", headers: { cookie } })),
+      "GET, HEAD",
+    ],
+    [
+      await PATCH(
+        new Request(`${organizations}/${crypto.randomUUID()}`, {
+          method: "PATCH",
+          headers: { cookie, origin: env.appOrigin },
+        }),
+      ),
+      "GET, HEAD, PUT",
+    ],
+  ] as const) {
     expect(response.status).toBe(405)
-    expect(response.headers.get("Allow")).toBe("GET, HEAD")
+    expect(response.headers.get("Allow")).toBe(allow)
   }
 })
 
@@ -161,6 +167,33 @@ async function ownedOrganizationId(userId: string) {
   assert(row)
   return row.id
 }
+
+const organizationRow = async (id: string) =>
+  (await getDb().select().from(organization).where(eq(organization.id, id)))[0]
+
+const update = (id: string, headers: Record<string, string>, body: unknown) =>
+  PUT(
+    new Request(`${env.appOrigin}/api/v1/organizations/${id}`, {
+      method: "PUT",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  )
+
+test("an owner's update keeps the ID and trims the name, and a cross-origin one changes nothing", async () => {
+  const { userId, cookie } = await signedIn()
+  const id = await ownedOrganizationId(userId)
+  const before = await organizationRow(id)
+
+  const forged = await update(id, { cookie, origin: "https://evil.example" }, { name: "Forged" })
+  expect(forged.status).toBe(403)
+  expect(await organizationRow(id)).toEqual(before)
+
+  const updated = await update(id, { cookie, origin: env.appOrigin }, { name: "  Acme Labs  " })
+  expect(updated.status).toBe(200)
+  expect(await updated.json()).toEqual({ id, name: "Acme Labs" })
+  expect(await (await read(cookie, `/${id}`)).json()).toEqual({ id, name: "Acme Labs" })
+})
 
 const read = (cookie: string, path = "") =>
   GET(new Request(`${env.appOrigin}/api/v1/organizations${path}`, { headers: { cookie } }))
@@ -190,21 +223,26 @@ test("two owners with the same organization name each read only their own", asyn
   })
 })
 
-test("a missing and a malformed ID get the same 404", async () => {
+test("a missing and a malformed ID get the same 404, for reads and updates", async () => {
   const { userId, cookie } = await signedIn()
   const own = await ownedOrganizationId(userId)
   // Postgres would match an unhyphenated ID, so only the canonical form may.
   for (const id of [crypto.randomUUID(), "x", own.replaceAll("-", "")]) {
-    const response = await read(cookie, `/${id}`)
-    expect(response.status, id).toBe(404)
-    expect(response.headers.get("Content-Type")).toBe("application/problem+json")
-    expect(response.headers.get("Cache-Control")).toBe("no-store")
-    expect(await response.json()).toEqual(organizationNotFound)
+    for (const response of [
+      await read(cookie, `/${id}`),
+      await update(id, { cookie, origin: env.appOrigin }, { name: "Acme" }),
+    ]) {
+      expect(response.status, id).toBe(404)
+      expect(response.headers.get("Content-Type")).toBe("application/problem+json")
+      expect(response.headers.get("Cache-Control")).toBe("no-store")
+      expect(await response.json()).toEqual(organizationNotFound)
+    }
   }
 })
 
 type Owned = {
   own: (userId: string) => Promise<string>
+  body?: unknown
   otherOwnerGets: (response: Response, otherUserId: string) => Promise<void>
 }
 
@@ -223,6 +261,14 @@ const ownership: Record<string, Owned> = {
       expect(await response.json()).toEqual(organizationNotFound)
     },
   },
+  "PUT /api/v1/organizations/:id": {
+    own: ownedOrganizationId,
+    body: { name: "Taken over" },
+    otherOwnerGets: async (response) => {
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual(organizationNotFound)
+    },
+  },
 }
 
 test("every served API operation has an ownership row", () => {
@@ -234,20 +280,31 @@ test("every served API operation has an ownership row", () => {
 
 test.each(Object.entries(ownership))(
   "%s: signed out gets 401, and another owner can't see or change what the owner has",
-  async (operation, { own, otherOwnerGets }) => {
+  async (operation, { own, body, otherOwnerGets }) => {
     const [method, path] = operation.split(" ")
     assert(method && path)
     const [owner, other] = [await signedIn(), await signedIn()]
     const url = `${env.appOrigin}${path.replace(":id", await own(owner.userId))}`
+    const ids = [await ownedOrganizationId(owner.userId), await ownedOrganizationId(other.userId)]
+    const rows = () => Promise.all(ids.map(organizationRow))
+    const before = await rows()
+    const request = (headers: Record<string, string>) =>
+      GET(
+        new Request(url, {
+          method,
+          headers:
+            body === undefined ? headers : { ...headers, "content-type": "application/json" },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        }),
+      )
 
-    const anonymous = await GET(new Request(url, { method }))
+    const anonymous = await request({})
     expect(anonymous.status).toBe(401)
     expect(await anonymous.json()).toEqual(unauthenticatedProblem)
     await otherOwnerGets(
-      await GET(
-        new Request(url, { method, headers: { cookie: other.cookie, origin: env.appOrigin } }),
-      ),
+      await request({ cookie: other.cookie, origin: env.appOrigin }),
       other.userId,
     )
+    expect(await rows()).toEqual(before)
   },
 )

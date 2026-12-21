@@ -1,15 +1,25 @@
-import { OpenAPIHono } from "@hono/zod-openapi"
+import { OpenAPIHono, type RouteConfig } from "@hono/zod-openapi"
+import { HTTPException } from "hono/http-exception"
 import { methodNotAllowed } from "hono/method-not-allowed"
+import { routePath } from "hono/route"
 import { z } from "zod"
 import {
   type BearerError,
   bearerChallenge,
   crossSiteProblem,
+  malformedBodyProblem,
   problem,
+  problemDetails,
   unauthenticatedProblem,
+  unsupportedMediaTypeProblem,
 } from "./http"
-import { getOrganization, listOrganizations, organizationNotFound } from "./organizations"
-import { type Db, ownedOrganizations } from "./owned-organizations"
+import {
+  getOrganization,
+  listOrganizations,
+  organizationNotFound,
+  updateOrganization,
+} from "./organizations"
+import { type Db, ownedOrganizations, updateOwnedOrganization } from "./owned-organizations"
 
 export { ownedOrganizations }
 
@@ -28,13 +38,47 @@ const safeMethods = new Set(["GET", "HEAD", "OPTIONS"])
 
 const problemHeaders = { "Content-Type": "application/problem+json", "Cache-Control": "no-store" }
 
-function problemJson(body: ReturnType<typeof problem>, headers: Record<string, string> = {}) {
+function problemJson(body: z.infer<typeof problemDetails>, headers: Record<string, string> = {}) {
   return Response.json(body, { status: body.status, headers: { ...problemHeaders, ...headers } })
 }
 
+const invalidResponse = z.object({
+  content: z.object({ "application/problem+json": z.object({ example: problemDetails }) }),
+})
+
+function invalidProblems(routes: RouteConfig[]) {
+  return new Map<string, z.infer<typeof problemDetails>>(
+    routes.flatMap((route) =>
+      route.request?.body
+        ? [
+            [
+              `${route.method.toUpperCase()} /api/v1${route.path.replaceAll(/{([^}]+)}/g, ":$1")}`,
+              invalidResponse.parse(route.responses[422]).content["application/problem+json"]
+                .example,
+            ] as const,
+          ]
+        : [],
+    ),
+  )
+}
+
 export function createApi({ appOrigin, authenticate, db }: ApiSettings) {
-  const app = new OpenAPIHono<ApiEnv>().basePath("/api/v1")
+  let invalid: ReturnType<typeof invalidProblems> | undefined
+  const app = new OpenAPIHono<ApiEnv>({
+    defaultHook: (result, c) => {
+      if (result.success) return
+      const operation = `${c.req.method} ${routePath(c)}`
+      const problem = invalid?.get(operation)
+      if (!problem) throw new Error(`No 422 problem for ${operation}`)
+      return problemJson(problem)
+    },
+  }).basePath("/api/v1")
   app.use(async (c, next) => {
+    // Built on the first request, once the app has added its own operations, so a body
+    // without a documented 422 fails every request instead of only an invalid one.
+    invalid ??= invalidProblems(
+      app.openAPIRegistry.definitions.flatMap((d) => (d.type === "route" ? [d.route] : [])),
+    )
     // SameSite=Lax still sends the cookie from sibling subdomains and other local ports, and a
     // JSON body is no guard either: only the exact origin proves the app's own page sent it.
     // Checked before the session is read, so a forged request can't renew it.
@@ -80,6 +124,13 @@ export function createApi({ appOrigin, authenticate, db }: ApiSettings) {
   )
 
   app.onError((error) => {
+    // Hono throws these while reading the body, before the route's own validation.
+    if (error instanceof HTTPException && error.status === 400) {
+      return problemJson(malformedBodyProblem)
+    }
+    if (error instanceof HTTPException && error.status === 415) {
+      return problemJson(unsupportedMediaTypeProblem)
+    }
     // Only the name: a database error's message carries its query and values.
     console.error("API request failed:", error.name)
     return problemJson(problem(500, "The request failed on our side. Try again later."))
@@ -97,6 +148,15 @@ export function createApi({ appOrigin, authenticate, db }: ApiSettings) {
       ? await ownedOrganizations(db(), c.get("userId"), id)
       : []
     return found ? c.json(found, 200) : c.json(organizationNotFound, 404, problemHeaders)
+  })
+
+  app.openapi(updateOrganization, async (c) => {
+    const { id } = c.req.valid("param")
+    const { name } = c.req.valid("json")
+    const [updated] = z.uuid().safeParse(id).success
+      ? await updateOwnedOrganization(db(), c.get("userId"), id, name)
+      : []
+    return updated ? c.json(updated, 200) : c.json(organizationNotFound, 404, problemHeaders)
   })
 
   return app
