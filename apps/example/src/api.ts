@@ -5,6 +5,7 @@ import { getDb } from "./db"
 import { env } from "./env"
 
 export const api = createApi({
+  title: "Example",
   appOrigin: env.appOrigin,
   authenticate: (headers) => authenticate(getAuth(), headers),
   db: getDb,

@@ -59,6 +59,8 @@ export const unsupportedMediaTypeProblem = problem(
   "Send the body with Content-Type: application/json.",
 )
 
+export const serverErrorProblem = problem(500, "The request failed on our side. Try again later.")
+
 export const crossSiteProblem = problem(
   403,
   "Send writes that carry cookies from this app's own origin. With a Bearer token, omit the Cookie header.",

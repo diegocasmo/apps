@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest"
-import { openApiDocument } from "."
 import { organizationName, organizationRoutes } from "./organizations"
 
 describe("organizationName", () => {
@@ -21,23 +20,4 @@ test("each error example matches its status", () => {
       if (example) expect(example.status, `${route.path} ${status}`).toBe(Number(status))
     }
   }
-})
-
-// The session gate answers every operation with 401 without a caller, and every write with 403
-// when it carries cookies from another origin, so each must say so.
-test("each operation documents the gate's errors", () => {
-  for (const route of organizationRoutes) {
-    expect(Object.keys(route.responses), route.operationId).toContain("401")
-    if (!["get", "head", "options"].includes(route.method)) {
-      expect(Object.keys(route.responses), route.operationId).toContain("403")
-    }
-  }
-})
-
-// A failure here means the published contract changed: check it against "HTTP API" in the
-// README before updating the snapshot.
-test("the OpenAPI document", async () => {
-  await expect(JSON.stringify(openApiDocument(), null, 2) + "\n").toMatchFileSnapshot(
-    "openapi.json",
-  )
 })

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Organizations",
+    "title": "Example",
     "version": "1"
   },
   "servers": [
@@ -12,6 +12,11 @@
   "security": [
     {
       "bearer": []
+    },
+    {
+      "oauth2": [
+        "api"
+      ]
     }
   ],
   "components": {
@@ -19,7 +24,22 @@
       "bearer": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Web clients may send their session cookie instead."
+        "description": "An access token from the oauth2 scheme. Pages on this app's own origin send their session cookie instead."
+      },
+      "oauth2": {
+        "type": "oauth2",
+        "description": "Use PKCE (S256) as the public client `direct`, with the redirect `http://127.0.0.1:<any port>/callback`.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "/api/auth/oauth2/authorize",
+            "tokenUrl": "/api/auth/oauth2/token",
+            "refreshUrl": "/api/auth/oauth2/token",
+            "scopes": {
+              "api": "Call this API",
+              "offline_access": "Renew access with a refresh token"
+            }
+          }
+        }
       }
     },
     "schemas": {
@@ -180,6 +200,32 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "The request failed on our side",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "detail": "The request failed on our side. Try again later."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -276,6 +322,32 @@
                   "title": "Not Found",
                   "status": 404,
                   "detail": "No organization was found with this ID. List yours with GET /api/v1/organizations."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The request failed on our side",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "detail": "The request failed on our side. Try again later."
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
@@ -491,6 +563,32 @@
                   "title": "Unprocessable Content",
                   "status": 422,
                   "detail": "Send only name, with 1 to 100 characters after trimming."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The request failed on our side",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Internal Server Error",
+                  "status": 500,
+                  "detail": "The request failed on our side. Try again later."
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
