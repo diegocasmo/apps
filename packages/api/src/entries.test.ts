@@ -1,13 +1,14 @@
-import { resolve } from "node:path"
+import { relative, resolve } from "node:path"
 import { rolldown } from "rolldown"
 import { expect, test } from "vitest"
 
-// #33's browser client imports the contract, so bundling it for a browser must pull in no
-// server or database code. Tree shaking is off so every reachable module counts.
-test("the contract entry bundles for a browser without server or database code", async () => {
+const packageRoot = resolve(import.meta.dirname, "..")
+
+// Tree shaking is off so every reachable module counts.
+test("the client bundles for a browser with only its schemas and Zod", async () => {
   await using bundle = await rolldown({
-    input: "@apps/api",
-    cwd: resolve(import.meta.dirname, ".."),
+    input: "@apps/api/client",
+    cwd: packageRoot,
     platform: "browser",
     treeshake: false,
     onLog: (level, log, handle) => handle(log.code === "UNRESOLVED_IMPORT" ? "error" : level, log),
@@ -15,10 +16,14 @@ test("the contract entry bundles for a browser without server or database code",
   const { output } = await bundle.generate({ format: "esm" })
   const ids = output
     .flatMap((file) => (file.type === "chunk" ? file.moduleIds : []))
+    .filter((id) => id !== "\0rolldown/runtime.js")
     .map((id) => id.replaceAll("\\", "/"))
-  const server =
-    /\/(packages\/(auth|db)|node_modules\/(drizzle-orm|@better-auth|better-auth|pg|postgres))\//
+  const own = ids.filter((id) => !id.includes("/node_modules/"))
 
-  expect(ids.some((id) => id.includes("/node_modules/@hono/zod-openapi/"))).toBe(true)
-  expect(ids.filter((id) => server.test(id))).toEqual([])
+  expect(own.map((id) => relative(packageRoot, id)).sort()).toEqual([
+    "src/client.ts",
+    "src/http.ts",
+    "src/organization-schemas.ts",
+  ])
+  expect(ids.filter((id) => !own.includes(id) && !id.includes("/node_modules/zod/"))).toEqual([])
 })

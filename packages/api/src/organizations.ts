@@ -11,33 +11,12 @@ import {
   unauthenticatedProblem,
   unsupportedMediaTypeProblem,
 } from "./http"
-
-const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
-const id = z.uuid().meta({ example: exampleId })
-
-export const organizationName = z.string().trim().min(1).max(100).meta({
-  description: "Trimmed, then 1 to 100 characters.",
-  example: "Acme",
-})
-
-// Loose, so adding a response field stays compatible for strict clients.
-export const organization = z
-  .looseObject({ id, name: organizationName })
-  .meta({ id: "Organization", example: { id: exampleId, name: "Acme" } })
-
-export const organizationUpdate = z
-  .strictObject({ name: organizationName })
-  .meta({ id: "OrganizationUpdate", example: { name: "Acme Labs" } })
-
-const organizationList = z
-  .looseObject({
-    items: z.array(organization),
-    next: z.string().optional().meta({
-      format: "uri-reference",
-      description: "Present when more items exist. GET this URL for the next page.",
-    }),
-  })
-  .meta({ id: "OrganizationList", example: { items: [{ id: exampleId, name: "Acme" }] } })
+import {
+  exampleId,
+  organization,
+  organizationList,
+  organizationUpdate,
+} from "./organization-schemas"
 
 const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } })
 
