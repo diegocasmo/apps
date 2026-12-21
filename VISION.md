@@ -21,6 +21,7 @@ Each app serves these paths on one host.
 | `/`              | Public homepage with a product preview and sign-up.                               |
 | `/app`           | Use the product in a browser.                                                     |
 | `/api/{version}` | Use the product directly over HTTP.                                               |
+| `/docs`          | Read how to call the API, without signing in.                                     |
 | `/api/auth`      | Sign in and out of the browser and approve clients, following OAuth. Unversioned. |
 | `/mcp`           | Use the product through the Model Context Protocol (MCP).                         |
 

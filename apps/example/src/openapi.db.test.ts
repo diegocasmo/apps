@@ -3,6 +3,8 @@ import { servedPaths } from "@apps/auth"
 import { assert, expect, test } from "vitest"
 import { z } from "zod"
 import { GET, POST } from "./app/api/v1/[...path]/route"
+import { GET as getBundle } from "./app/docs/redoc.js/route"
+import { GET as getDocs } from "./app/docs/route"
 import { api } from "./api"
 import { env } from "./env"
 
@@ -108,4 +110,14 @@ test("the document points to the app's sign-in flow", async () => {
     scopes: { api: expect.any(String), offline_access: expect.any(String) },
   })
   expect(servedPaths).toEqual(expect.arrayContaining(["/oauth2/authorize", "/oauth2/token"]))
+})
+
+test("the docs page loads Redoc and the document from this app", async () => {
+  const page = await getDocs().text()
+  expect(page).toContain(`spec-url="${new URL(url).pathname}"`)
+  expect(page).toContain('src="/docs/redoc.js"')
+  // The page's CSS hides Redoc's credit by this link.
+  const credit = "https://redocly.com/redoc/"
+  expect(page).toContain(credit)
+  expect(await (await getBundle()).text()).toContain(credit)
 })
