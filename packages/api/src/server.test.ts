@@ -18,7 +18,7 @@ function setup(userId: string | null, setCookie?: string) {
   const db = vi.fn(() => {
     throw new Error("No database in these tests")
   })
-  const api = createApi({ appOrigin, authenticate, db })
+  const api = createApi({ title: "Test", appOrigin, authenticate, db })
   api.on(["GET", "PUT", "POST", "PATCH", "DELETE"], "/probe", (c) => {
     handler()
     return c.json({ userId: c.get("userId") })
@@ -171,6 +171,7 @@ test.each([
     onTestFinished(() => log.mockRestore())
     const { db } = setup("user-1")
     const api = createApi({
+      title: "Test",
       appOrigin,
       authenticate: async () => ({ userId: "user-1", headers: new Headers() }),
       db,
@@ -202,6 +203,7 @@ test("an app's own operation with a body gets its documented 422, and one withou
   const invalid = problem(422, "Send n as an integer.")
   const app = (route: RouteConfig) => {
     const api = createApi({
+      title: "Test",
       appOrigin,
       authenticate: async () => ({ userId: "u", headers: new Headers() }),
       db: vi.fn(),
@@ -233,6 +235,7 @@ test("a failure gets the 500 problem, and its message stays out of the response 
   const log = vi.spyOn(console, "error").mockImplementation(() => {})
   onTestFinished(() => log.mockRestore())
   const failingAuth = createApi({
+    title: "Test",
     appOrigin,
     authenticate: () => Promise.reject(new TypeError("select secret from somewhere")),
     db: () => {
