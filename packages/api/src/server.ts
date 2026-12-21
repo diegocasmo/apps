@@ -10,6 +10,7 @@ import {
   malformedBodyProblem,
   problem,
   problemDetails,
+  serverErrorProblem,
   unauthenticatedProblem,
   unsupportedMediaTypeProblem,
 } from "./http"
@@ -29,12 +30,23 @@ export type Authenticate = (
 ) => Promise<{ userId: string | null; headers: Headers; error?: BearerError }>
 
 // db is a function so building the app never connects: Next imports the route at build time.
-export type ApiSettings = { appOrigin: string; authenticate: Authenticate; db: () => Db }
+export type ApiSettings = {
+  title: string
+  appOrigin: string
+  authenticate: Authenticate
+  db: () => Db
+}
 
 // Handlers get only the caller's ID, and check ownership themselves.
 export type ApiEnv = { Variables: { userId: string } }
 
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"])
+
+const basePath = "/api/v1"
+const documentPath = `${basePath}/openapi.json`
+
+const hex = (bytes: ArrayBuffer) =>
+  Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("")
 
 const problemHeaders = { "Content-Type": "application/problem+json", "Cache-Control": "no-store" }
 
@@ -62,7 +74,7 @@ function invalidProblems(routes: RouteConfig[]) {
   )
 }
 
-export function createApi({ appOrigin, authenticate, db }: ApiSettings) {
+export function createApi({ title, appOrigin, authenticate, db }: ApiSettings) {
   let invalid: ReturnType<typeof invalidProblems> | undefined
   const app = new OpenAPIHono<ApiEnv>({
     defaultHook: (result, c) => {
@@ -72,8 +84,35 @@ export function createApi({ appOrigin, authenticate, db }: ApiSettings) {
       if (!problem) throw new Error(`No 422 problem for ${operation}`)
       return problemJson(problem)
     },
-  }).basePath("/api/v1")
+  }).basePath(basePath)
+  app.openAPIRegistry.registerComponent("securitySchemes", "bearer", {
+    type: "http",
+    scheme: "bearer",
+    description:
+      "An access token from the oauth2 scheme. Pages on this app's own origin send their " +
+      "session cookie instead.",
+  })
+  app.openAPIRegistry.registerComponent("securitySchemes", "oauth2", {
+    type: "oauth2",
+    description:
+      "Use PKCE (S256) as the public client `direct`, with the redirect " +
+      "`http://127.0.0.1:<any port>/callback`.",
+    flows: {
+      authorizationCode: {
+        authorizationUrl: "/api/auth/oauth2/authorize",
+        tokenUrl: "/api/auth/oauth2/token",
+        refreshUrl: "/api/auth/oauth2/token",
+        scopes: { api: "Call this API", offline_access: "Renew access with a refresh token" },
+      },
+    },
+  })
+
+  let document: Promise<{ body: string; etag: string }> | undefined
   app.use(async (c, next) => {
+    // The contract is public, so only this exact path and its reads skip the gate.
+    if (c.req.path === documentPath && (c.req.method === "GET" || c.req.method === "HEAD")) {
+      return next()
+    }
     // Built on the first request, once the app has added its own operations, so a body
     // without a documented 422 fails every request instead of only an invalid one.
     invalid ??= invalidProblems(
@@ -133,7 +172,36 @@ export function createApi({ appOrigin, authenticate, db }: ApiSettings) {
     }
     // Only the name: a database error's message carries its query and values.
     console.error("API request failed:", error.name)
-    return problemJson(problem(500, "The request failed on our side. Try again later."))
+    return problemJson(serverErrorProblem)
+  })
+
+  app.get("/openapi.json", async (c) => {
+    // Built on the first request, once the app has added its own operations.
+    document ??= (async () => {
+      const generated = app.getOpenAPI31Document({
+        openapi: "3.1.0",
+        info: { title, version: "1" },
+        servers: [{ url: basePath }],
+        security: [{ bearer: [] }, { oauth2: ["api"] }],
+      })
+      const paths = Object.fromEntries(
+        Object.entries(generated.paths ?? {}).map(([path, item]) => [
+          path.slice(basePath.length),
+          item,
+        ]),
+      )
+      const body = JSON.stringify({ ...generated, paths }, null, 2) + "\n"
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body))
+      return { body, etag: `"${hex(digest)}"` }
+    })()
+    const { body, etag } = await document
+    const headers = {
+      "Cache-Control": "no-cache",
+      ETag: etag,
+      "Access-Control-Allow-Origin": "*",
+    }
+    if (c.req.header("If-None-Match") === etag) return c.body(null, 304, headers)
+    return c.body(body, 200, { ...headers, "Content-Type": "application/json" })
   })
 
   app.openapi(listOrganizations, async (c) => {

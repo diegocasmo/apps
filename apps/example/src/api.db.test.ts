@@ -29,6 +29,7 @@ async function signedIn() {
 function setup() {
   const handler = vi.fn()
   const api = createApi({
+    title: "Test",
     appOrigin: env.appOrigin,
     authenticate: (headers) => authenticate(getAuth(), headers),
     db: getDb,
@@ -274,6 +275,7 @@ const ownership: Record<string, Owned> = {
 test("every served API operation has an ownership row", () => {
   const served = servedApi.routes
     .filter(({ method, path }) => !(method === "ALL" && path === "/api/v1/*"))
+    .filter(({ method, path }) => !(method === "GET" && path === "/api/v1/openapi.json"))
     .map(({ method, path }) => `${method} ${path}`)
   expect([...new Set(served)].sort()).toEqual(Object.keys(ownership).sort())
 })

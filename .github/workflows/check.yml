@@ -45,6 +45,13 @@ jobs:
         run: pnpm run test
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run build
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        name: Check the OpenAPI documents
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE" ]; then git fetch --quiet --depth=1 origin "$BASE"; fi
+          pnpm run openapi:check $BASE
       # next dev rewrites the block it manages in each app's AGENTS.md when a Next.js update changes it, so the check below fails until it's committed.
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         name: Start each app's dev server

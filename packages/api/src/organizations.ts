@@ -7,6 +7,7 @@ import {
   noStore,
   problem,
   problemResponse,
+  serverErrorProblem,
   unauthenticatedProblem,
   unsupportedMediaTypeProblem,
 } from "./http"
@@ -53,6 +54,8 @@ export const organizationNotFound = problem(
   "No organization was found with this ID. List yours with GET /api/v1/organizations.",
 )
 
+const serverError = problemResponse("The request failed on our side", serverErrorProblem)
+
 const notFound = problemResponse(
   "No organization was found with this ID, including one that belongs to another owner.",
   organizationNotFound,
@@ -73,6 +76,7 @@ export const listOrganizations = createRoute({
       content: json(organizationList),
     },
     401: unauthenticated,
+    500: serverError,
   },
 })
 
@@ -86,6 +90,7 @@ export const getOrganization = createRoute({
     200: { description: "The organization", headers: noStore, content: json(organization) },
     401: unauthenticated,
     404: notFound,
+    500: serverError,
   },
 })
 
@@ -110,6 +115,7 @@ export const updateOrganization = createRoute({
       "A field breaks a rule, or the body has a field that isn't editable",
       problem(422, "Send only name, with 1 to 100 characters after trimming."),
     ),
+    500: serverError,
   },
 })
 

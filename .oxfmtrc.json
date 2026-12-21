@@ -2,5 +2,5 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "sortPackageJson": false,
   "semi": false,
-  "ignorePatterns": ["**/drizzle/", "packages/api/src/openapi.json"]
+  "ignorePatterns": ["**/drizzle/", "apps/*/openapi.json"]
 }

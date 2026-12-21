@@ -1,0 +1,4 @@
+# README "HTTP API": within a version, add only response fields, optional request fields,
+# operations and error statuses. oasdiff rates these other breaks as info by default.
+fail-on: WARN
+severity-levels: oasdiff-levels.txt
