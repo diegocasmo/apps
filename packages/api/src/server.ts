@@ -21,6 +21,7 @@ import {
   updateOrganization,
 } from "./organizations"
 import { type Db, ownedOrganizations, updateOwnedOrganization } from "./owned-organizations"
+import { steps } from "./steps"
 
 export { ownedOrganizations }
 
@@ -180,7 +181,7 @@ export function createApi({ title, appOrigin, authenticate, db }: ApiSettings) {
     document ??= (async () => {
       const generated = app.getOpenAPI31Document({
         openapi: "3.1.0",
-        info: { title, version: "1" },
+        info: { title, version: "1", description: steps(appOrigin) },
         servers: [{ url: basePath }],
         security: [{ bearer: [] }, { oauth2: ["api"] }],
       })

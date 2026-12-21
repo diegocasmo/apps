@@ -1,7 +1,11 @@
 import { localSignInPath, servedPaths } from "@apps/auth"
 import { makeSignature } from "better-auth/crypto"
 import { and, eq, like, sql } from "drizzle-orm"
+import { spawn } from "node:child_process"
 import { createHash, randomBytes } from "node:crypto"
+import { once } from "node:events"
+import { createServer } from "node:http"
+import { buffer } from "node:stream/consumers"
 import { assert, expect, test } from "vitest"
 import { z } from "zod"
 import { GET as authGet, POST as authPost } from "./app/api/auth/[...all]/route"
@@ -132,6 +136,77 @@ test("an approved client reads the API as its owner, and renews after the owner 
   const refresh = { grant_type: "refresh_token", refresh_token: tokens.refresh_token }
   const renewed = await (await token(refresh)).json()
   expect((await organizations(bearer(renewed.access_token))).status).toBe(200)
+})
+
+test("the published terminal steps connect, read, update and renew", async () => {
+  const { cookie } = await signedIn()
+  const { info } = z
+    .object({ info: z.object({ description: z.string() }) })
+    .parse(await (await GET(new Request(`${api}/openapi.json`))).json())
+  const published = [...info.description.matchAll(/~~~sh\n(.*?)~~~/gs)].map(([, block]) => block)
+  expect(published).toHaveLength(4)
+
+  const server = createServer(async (request, response) => {
+    const { method = "GET", url = "/" } = request
+    const body = await buffer(request)
+    const headers = new Headers()
+    for (const name of ["authorization", "content-type"]) {
+      const value = request.headers[name]
+      if (typeof value === "string") headers.set(name, value)
+    }
+    const handle = url.startsWith("/api/auth/") ? authPost : method === "PUT" ? PUT : GET
+    const answer = await handle(
+      new Request(`${env.appOrigin}${url}`, {
+        method,
+        headers,
+        body: method === "GET" ? null : new Uint8Array(body),
+      }),
+    )
+    response.writeHead(answer.status).end(await answer.text())
+  })
+  await once(server.listen(0, "127.0.0.1"), "listening")
+  try {
+    const address = server.address()
+    assert(typeof address === "object" && address)
+    const [connect, exchangeCode, readAndUpdate, renew] = published
+    const local = `http://127.0.0.1:${address.port}`
+    const script = [
+      connect?.replace(`APP=${env.appOrigin}\n`, `APP=${local}\n`),
+      exchangeCode,
+      readAndUpdate,
+      "OLD_ACCESS=$ACCESS OLD_REFRESH=$REFRESH",
+      renew,
+      '[ "$ACCESS" != "$OLD_ACCESS" ] && [ "$REFRESH" != "$OLD_REFRESH" ] || echo "not renewed"',
+      'curl -sS "$APP/api/v1/organizations" -H "Authorization: Bearer $ACCESS"; echo',
+      "RENEWED=$ACCESS$REFRESH APP=http://127.0.0.1:1",
+      renew,
+      '[ "$ACCESS$REFRESH" = "$RENEWED" ] && echo "tokens kept"',
+    ].join("\n")
+    const shell = spawn("bash", ["-c", script])
+    let output = ""
+    shell.stderr.on("data", (chunk) => (output += chunk))
+    for await (const chunk of shell.stdout) {
+      output += chunk
+      const printed = /^http\S+(?=\nPaste the address: $)/m.exec(output)
+      if (!printed || shell.stdin.writableEnded) continue
+      const { origin, pathname, search } = new URL(printed[0])
+      expect(origin).toBe(local)
+      const asked = await authGet(
+        new Request(`${env.appOrigin}${pathname}${search}`, { headers: { cookie } }),
+      )
+      const location = asked.headers.get("location")
+      assert(location)
+      shell.stdin.end(`${(await consent(cookie, new URL(location, env.appOrigin))).href}\n`)
+    }
+    const [, list, updated, reread, ...failed] = output.trimEnd().split("\n")
+    expect(list).toContain('Paste the address: {"items":[{"id":')
+    expect(updated).toContain('"name":"Acme Labs"')
+    expect(reread).toContain('"name":"Acme Labs"')
+    expect(failed).toContain("Failed: ")
+    expect(failed).toContain("tokens kept")
+  } finally {
+    server.close()
+  }
 })
 
 test("a client that lost a refresh response can retry it and keep its grant", async () => {
