@@ -4,7 +4,9 @@ packages:
 
 catalog:
   "@better-auth/oauth-provider": 1.7.31
+  "@base-ui/react": 1.10.0
   "@hono/zod-openapi": 1.6.4
+  "@tailwindcss/turbopack": 4.3.5
   "@testing-library/dom": 10.4.2
   "@testing-library/react": 16.3.3
   "@types/node": 26.6.12
@@ -13,6 +15,8 @@ catalog:
   "@types/react-dom": 19.3.0
   auth: 1.7.31
   better-auth: 1.7.31
+  class-variance-authority: 0.7.1
+  cn: 0.5.2
   drizzle-kit: 0.31.11
   jsdom: 31.3.0
   drizzle-orm: 0.45.4
@@ -27,6 +31,7 @@ catalog:
   redoc: 3.4.1
   rolldown: 1.5.1
   server-only: 0.0.1
+  tailwindcss: 4.3.5
   turbo: 2.11.17
   typescript: 7.1.2
   vitest: 5.1.2

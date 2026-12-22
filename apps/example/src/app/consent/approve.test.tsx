@@ -15,10 +15,10 @@ test.each([
   const buttons = screen.getAllByRole<HTMLButtonElement>("button")
 
   fireEvent.click(screen.getByRole("button", { name }))
-  expect(buttons.map((button) => button.matches(":disabled"))).toEqual([true, true])
+  expect(buttons.map((button) => button.ariaDisabled)).toEqual(["true", "true"])
   for (const button of buttons) fireEvent.click(button)
   expect(consent.mock.calls).toEqual([[{ accept }]])
 
   await act(async () => response.resolve({ error: { message: "expired" } }))
-  expect(screen.getByText(/expired or failed/)).toBeTruthy()
+  expect(screen.getByRole("alert").textContent).toContain("expired or failed")
 })

@@ -1,4 +1,6 @@
 "use client"
+import { FormError } from "@apps/ui/components/form-error"
+import { SubmitButton } from "@apps/ui/components/submit-button"
 import { useActionState } from "react"
 import { authClient } from "../../auth-client"
 
@@ -9,18 +11,17 @@ async function answer(_: boolean, form: FormData) {
 }
 
 export function Approve() {
-  const [failed, action, pending] = useActionState(answer, false)
-  if (failed) return <p>This approval expired or failed. Start again from the app.</p>
+  const [failed, action] = useActionState(answer, false)
+  if (failed)
+    return <FormError>This approval expired or failed. Start again from the app.</FormError>
   return (
-    <form action={action}>
-      <fieldset disabled={pending}>
-        <button type="submit" name="accept" value="true">
-          Allow
-        </button>{" "}
-        <button type="submit" name="accept" value="false">
-          Deny
-        </button>
-      </fieldset>
+    <form action={action} className="flex justify-center gap-3">
+      <SubmitButton name="accept" value="true">
+        Allow
+      </SubmitButton>
+      <SubmitButton variant="outline" name="accept" value="false">
+        Deny
+      </SubmitButton>
     </form>
   )
 }

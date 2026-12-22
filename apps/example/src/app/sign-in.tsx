@@ -1,6 +1,9 @@
 "use client"
 import { isDevelopment } from "@apps/auth/development"
 import { localSignInBody } from "@apps/auth/local-sign-in-body"
+import { FormError } from "@apps/ui/components/form-error"
+import { SubmitButton } from "@apps/ui/components/submit-button"
+import { TextField } from "@apps/ui/components/text-field"
 import { useActionState } from "react"
 import { authClient } from "../auth-client"
 
@@ -18,14 +21,14 @@ async function signOutHere() {
   return undefined
 }
 
-type LocalSignInState = { email: string; error?: string }
+type LocalSignInState = { email: string; invalid?: string; error?: string }
 
 async function signInLocally(_: LocalSignInState, form: FormData): Promise<LocalSignInState> {
   const typed = form.get("email")
   const parsed = localSignInBody.safeParse({ email: typed })
   if (!parsed.success) {
-    const error = parsed.error.issues.map((issue) => issue.message).join(" ")
-    return { email: typeof typed === "string" ? typed : "", error }
+    const invalid = parsed.error.issues.map((issue) => issue.message).join(" ")
+    return { email: typeof typed === "string" ? typed : "", invalid }
   }
   const { email } = parsed.data
   const { data, error } = await authClient
@@ -37,38 +40,40 @@ async function signInLocally(_: LocalSignInState, form: FormData): Promise<Local
 }
 
 function LocalSignIn() {
-  const [state, action, pending] = useActionState(signInLocally, { email: "dev@example.test" })
+  const [state, action] = useActionState(signInLocally, { email: "dev@example.test" })
   return (
-    <form action={action}>
-      <fieldset disabled={pending}>
-        <input name="email" type="email" aria-label="Email" defaultValue={state.email} required />{" "}
-        <button type="submit">Sign in locally</button>
-      </fieldset>
-      {state.error && <span role="alert"> {state.error}</span>}
+    <form action={action} className="grid w-full max-w-xs gap-3">
+      <TextField
+        label="Email"
+        error={state.invalid}
+        name="email"
+        type="email"
+        autoComplete="email"
+        defaultValue={state.email}
+        required
+      />
+      <SubmitButton variant="outline">Sign in locally</SubmitButton>
+      {state.error && <FormError>{state.error}</FormError>}
     </form>
   )
 }
 
 function GoogleSignIn() {
-  const [error, action, pending] = useActionState(signInWithGoogle, undefined)
+  const [error, action] = useActionState(signInWithGoogle, undefined)
   return (
     <form action={action}>
-      <button type="submit" disabled={pending}>
-        Sign in with Google
-      </button>
-      {error && <span role="alert"> {error}</span>}
+      <SubmitButton>Sign in with Google</SubmitButton>
+      {error && <FormError>{error}</FormError>}
     </form>
   )
 }
 
 function SignOut() {
-  const [error, action, pending] = useActionState(signOutHere, undefined)
+  const [error, action] = useActionState(signOutHere, undefined)
   return (
-    <form action={action} style={{ display: "inline" }}>
-      <button type="submit" disabled={pending}>
-        Sign out
-      </button>
-      {error && <span role="alert"> {error}</span>}
+    <form action={action}>
+      <SubmitButton variant="outline">Sign out</SubmitButton>
+      {error && <FormError>{error}</FormError>}
     </form>
   )
 }
@@ -83,8 +88,9 @@ export function SignIn({ email }: { email: string | undefined }) {
     )
   }
   return (
-    <div>
-      Signed in as {email}. <SignOut />
-    </div>
+    <>
+      <p>Signed in as {email}.</p>
+      <SignOut />
+    </>
   )
 }

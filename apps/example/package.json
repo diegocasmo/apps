@@ -15,6 +15,7 @@
     "@apps/auth": "workspace:*",
     "@apps/db": "workspace:*",
     "@apps/env": "workspace:*",
+    "@apps/ui": "workspace:*",
     "@better-auth/oauth-provider": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
@@ -25,6 +26,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@tailwindcss/turbopack": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@types/node": "catalog:",

@@ -31,12 +31,12 @@ test.each([
     const button = screen.getByRole<HTMLButtonElement>("button", { name })
 
     fireEvent.click(button)
-    expect(button.disabled).toBe(true)
+    expect(button.ariaDisabled).toBe("true")
     fireEvent.click(button)
     expect(call).toHaveBeenCalledTimes(1)
 
     await act(async () => response.resolve({ data: null, error: { message: "failed" } }))
     expect(screen.getByRole("alert").textContent).toContain("failed")
-    expect(button.disabled).toBe(false)
+    expect(button.ariaDisabled).toBe("false")
   },
 )
