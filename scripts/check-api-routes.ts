@@ -1,11 +1,12 @@
 import { globSync, readFileSync } from "node:fs"
 import { dirname } from "node:path"
+import { z } from "zod"
 
 for (const app of globSync("apps/*/package.json").map((path) => dirname(path))) {
   // Next's own list from the build, so pages and route groups count too.
-  const routes: Record<string, string> = JSON.parse(
-    readFileSync(`${app}/.next/app-path-routes-manifest.json`, "utf8"),
-  )
+  const routes = z
+    .record(z.string(), z.string())
+    .parse(JSON.parse(readFileSync(`${app}/.next/app-path-routes-manifest.json`, "utf8")))
   for (const [file, url] of Object.entries(routes)) {
     if (!/^\/api\/(v\d|\[)/.test(url) || /^\/api\/v\d+\/\[\.\.\.path\]\/route$/.test(file)) continue
     console.error(
