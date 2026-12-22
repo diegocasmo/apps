@@ -14,7 +14,35 @@
         "assertionStyle": "never"
       }
     ],
-    "typescript/no-non-null-assertion": "error"
+    "typescript/no-non-null-assertion": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "react",
+            "importNames": ["useEffect", "useLayoutEffect", "useInsertionEffect"],
+            "allowTypeImports": true,
+            "message": "Compute it while rendering, use an event handler or load it with the app's data library. To sync with something outside React, disable this line and say why."
+          }
+        ]
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "property": "useEffect",
+        "message": "Compute it while rendering, use an event handler or load it with the app's data library. To sync with something outside React, disable this line and say why."
+      },
+      {
+        "property": "useLayoutEffect",
+        "message": "Compute it while rendering, use an event handler or load it with the app's data library. To sync with something outside React, disable this line and say why."
+      },
+      {
+        "property": "useInsertionEffect",
+        "message": "Compute it while rendering, use an event handler or load it with the app's data library. To sync with something outside React, disable this line and say why."
+      }
+    ]
   },
   "overrides": [
     {
@@ -47,6 +75,10 @@
               {
                 "element": "label",
                 "message": "Use the accessible control from @apps/ui/components."
+              },
+              {
+                "element": "ul",
+                "message": "Use the accessible list from @apps/ui/components."
               }
             ]
           }

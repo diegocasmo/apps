@@ -17,6 +17,7 @@
     "@apps/env": "workspace:*",
     "@apps/ui": "workspace:*",
     "@better-auth/oauth-provider": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "next": "catalog:",

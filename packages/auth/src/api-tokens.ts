@@ -70,7 +70,7 @@ const directClientDiscovery = (baseURL: string): OAuthProviderExtension => ({
 
 export function oauthProviderOptions(baseURL: string) {
   return {
-    loginPage: "/",
+    loginPage: "/app",
     consentPage: "/consent",
     disableJwtPlugin: true,
     scopes: ["api", "offline_access"],

@@ -1,6 +1,6 @@
 import { ok } from "node:assert"
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
-import { isAPIError } from "better-auth/api"
+import { createAuthMiddleware, isAPIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { oauthProvider } from "@better-auth/oauth-provider"
 import { apiResource, apiTokens, oauthProviderOptions } from "./api-tokens"
@@ -53,7 +53,6 @@ export const servedPaths = [
   "/sign-in/social",
   "/callback/google",
   "/sign-out",
-  "/error",
   "/oauth2/authorize",
   "/oauth2/consent",
   "/oauth2/token",
@@ -68,6 +67,7 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
   const local = isDevelopment()
   const paths = local ? new Set([...served, localSignInPath]) : served
   const provider = oauthProviderOptions(baseURL)
+  const errorURL = `${baseURL}/app`
   const auth = betterAuth({
     baseURL,
     secret,
@@ -93,6 +93,17 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
     databaseHooks: {
       session: { create: { before: (session) => ensureOrganization(db, session.userId) } },
     },
+    onAPIError: { errorURL },
+    hooks: {
+      // Better Auth's own sign-out clears the cookie and reports success even when it can't delete
+      // the session, which stays valid. Failing here first keeps the cookie, so a retry works.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-out") return
+        const { authCookies, internalAdapter, secret } = ctx.context
+        const token = await ctx.getSignedCookie(authCookies.sessionToken.name, secret)
+        if (token) await internalAdapter.deleteSession(token)
+      }),
+    },
     socialProviders: {
       google: {
         ...google,
@@ -113,10 +124,15 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
   })
   const { handler } = auth
   // fetch is Better Auth's other name for handler.
-  auth.handler = auth.fetch = async (request) =>
-    paths.has(new URL(request.url).pathname.replace(/^\/api\/auth/, ""))
-      ? handler(request)
-      : new Response(null, { status: 404 })
+  auth.handler = auth.fetch = async (request) => {
+    const path = new URL(request.url).pathname.replace(/^\/api\/auth/, "")
+    if (!paths.has(path)) return new Response(null, { status: 404 })
+    const response = await handler(request)
+    // Better Auth answers a failed write here with an empty 500, which is a blank page.
+    return path === "/callback/google" && response.status >= 500
+      ? Response.redirect(`${errorURL}?error=callback_failed`, 303)
+      : response
+  }
   return auth
 }
 
