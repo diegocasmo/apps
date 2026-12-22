@@ -50,7 +50,7 @@ The root `test` script runs `db:start` first. Each app's `vitest.config.ts` re-e
 
 Give every table we create a `uuid` primary key that defaults to `pg_catalog.uuidv7()`, so new rows stay together in the index. Leave IDs from other services, secrets and the IDs Better Auth supplies itself unchanged. Before migrating any database, check that `psql <DATABASE_URL_UNPOOLED> -c "select current_setting('server_version'), uuid_extract_version(pg_catalog.uuidv7())"` reports the version pinned in `mise.toml` and `7`.
 
-To change an app's tables, edit its `src/schema.ts`, run its `db:generate` script, commit the migration it writes and run `db:migrate`. Both use [the shared Drizzle config](packages/db/src/config.ts).
+Each app defines its tables in `src/schema.ts`. Apply its migrations with `db:migrate`, which uses [the shared Drizzle config](packages/db/src/config.ts).
 
 - Never edit a migration that has been applied anywhere; add a new one.
 - Generate migrations on an up-to-date `main`. Drizzle skips a migration older than the last one applied to a database, without an error, so regenerate yours if another one merged first. Then drop the app's local database and run `db:start` and `db:migrate` to rebuild it from `main`'s history.
@@ -61,7 +61,7 @@ To change an app's tables, edit its `src/schema.ts`, run its `db:generate` scrip
 
 ## Sign-in
 
-Each app signs people in with Google through [Better Auth](https://better-auth.com/docs/authentication/google), set up in [packages/auth](packages/auth). It asks Google only for `openid` and `email`: who the person is and how to reach them. Its tables, written by that package's `auth:generate` script, reach each app through the app's `src/schema.ts`; run each app's `db:generate` after regenerating them. The [organization and membership tables](packages/auth/src/organization.ts) are written by hand and reach each app the same way.
+Each app signs people in with Google through [Better Auth](https://better-auth.com/docs/authentication/google), set up in [packages/auth](packages/auth). It asks Google only for `openid` and `email`: who the person is and how to reach them. Its tables, written by that package's `auth:generate` script, reach each app through the app's `src/schema.ts`. The [organization and membership tables](packages/auth/src/organization.ts) are written by hand and reach each app the same way.
 
 Under `next dev`, `/app` also offers **Sign in locally**: type any email to become that user, no Google needed. It isn't part of a production build.
 
