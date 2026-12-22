@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { connectionsOf } from "@apps/auth"
 import { FormError } from "@apps/ui/components/form-error"
+import { List } from "@apps/ui/components/list"
 import { getAuth } from "../../auth"
 import { getDb } from "../../db"
 import { Disconnect } from "../disconnect"
@@ -47,8 +48,7 @@ async function Connections({ userId }: { userId: string }) {
   return (
     <>
       <p>Disconnecting a client ends its access right away, wherever it runs.</p>
-      {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- VoiceOver ignores a list without bullets unless it has the role */}
-      <ul role="list" className="grid gap-4">
+      <List className="grid gap-4">
         {items.map(({ clientId, name, approvedAt }) => (
           <li key={clientId} className="grid justify-items-center gap-2">
             <span>
@@ -57,7 +57,7 @@ async function Connections({ userId }: { userId: string }) {
             <Disconnect clientId={clientId} />
           </li>
         ))}
-      </ul>
+      </List>
     </>
   )
 }
