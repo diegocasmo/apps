@@ -1,18 +1,4 @@
-import { headers } from "next/headers"
-import { connectionsOf } from "@apps/auth"
-import { getAuth } from "../auth"
-import { getDb } from "../db"
-import { Disconnect } from "./disconnect"
-import { SignIn } from "./sign-in"
-
-export default async function Home() {
-  // Reading the request first makes the page dynamic, so the build never needs sign-in secrets.
-  const requestHeaders = await headers()
-  // A page can't set cookies, so renewing here would extend only the database row.
-  const session = await getAuth().api.getSession({
-    headers: requestHeaders,
-    query: { disableRefresh: true },
-  })
+export default function Home() {
   return (
     <main>
       <svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64">
@@ -24,30 +10,9 @@ export default async function Home() {
       <p>
         Edit <code>src/app/page.tsx</code> to get started.
       </p>
-      <SignIn email={session?.user.email} />
-      {session && <Connections userId={session.user.id} />}
+      {/* A link would keep /app in memory, and Forward would show it after someone else signed in. */}
+      {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
+      <a href="/app">Open app</a>
     </main>
-  )
-}
-
-async function Connections({ userId }: { userId: string }) {
-  const items = await connectionsOf(getDb(), userId)
-  if (items.length === 0) return <p>No connected clients.</p>
-  return (
-    <>
-      <h2>Connected clients</h2>
-      <p>Disconnecting a client ends its access right away, wherever it runs.</p>
-      {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- VoiceOver ignores a list without bullets unless it has the role */}
-      <ul role="list" className="grid gap-4">
-        {items.map(({ clientId, name, approvedAt }) => (
-          <li key={clientId} className="grid justify-items-center gap-2">
-            <span>
-              {name ?? clientId}, approved {approvedAt.toISOString().slice(0, 10)}.
-            </span>
-            <Disconnect clientId={clientId} />
-          </li>
-        ))}
-      </ul>
-    </>
   )
 }

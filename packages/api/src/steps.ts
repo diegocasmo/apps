@@ -47,5 +47,5 @@ save "$(curl -sS "$APP/api/auth/oauth2/token" -d client_id=direct -d grant_type=
 
 ## Revoke access
 
-On the [home page](${appOrigin}), under **Connected clients**, choose **Disconnect**. Its tokens stop working at once.
+In [the app](${appOrigin}/app), under **Connected clients**, choose **Disconnect**. Its tokens stop working at once.
 `

@@ -9,7 +9,12 @@ import { authClient } from "../auth-client"
 
 async function signInWithGoogle() {
   const { error } = await authClient.signIn
-    .social({ provider: "google", callbackURL: "/" })
+    .social({
+      provider: "google",
+      callbackURL: "/app",
+      // Keeps a client's pending approval in the address, so a retry still resumes it.
+      errorCallbackURL: `/app${location.search}`,
+    })
     .catch(() => ({ error: { message: undefined } }))
   return error ? (error.message ?? "Sign-in failed.") : undefined
 }
@@ -17,7 +22,7 @@ async function signInWithGoogle() {
 async function signOutHere() {
   const { error } = await authClient.signOut().catch(() => ({ error: { message: undefined } }))
   if (error) return error.message ?? "Sign-out failed."
-  location.reload()
+  location.replace("/app")
   return undefined
 }
 
@@ -35,7 +40,7 @@ async function signInLocally(_: LocalSignInState, form: FormData): Promise<Local
     .$fetch<{ redirect?: boolean }>("/sign-in/local", { method: "POST", body: { email } })
     .catch(() => ({ data: null, error: { message: undefined } }))
   if (error) return { email, error: error.message ?? "Sign-in failed." }
-  if (!data?.redirect) location.reload()
+  if (!data?.redirect) location.replace("/app")
   return { email }
 }
 

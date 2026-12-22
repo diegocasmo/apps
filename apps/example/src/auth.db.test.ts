@@ -2,7 +2,7 @@ import { makeSignature } from "better-auth/crypto"
 import { createAuthEndpoint } from "better-auth/api"
 import { handleOAuthUserInfo } from "better-auth/oauth2"
 import { count, eq, sql } from "drizzle-orm"
-import { assert, beforeEach, expect, onTestFinished, test } from "vitest"
+import { assert, beforeEach, expect, onTestFinished, test, vi } from "vitest"
 import { GET, POST } from "./app/api/auth/[...all]/route"
 import { getAuth } from "./auth"
 import { getDb } from "./db"
@@ -51,7 +51,7 @@ test("sign-in asks Google only for the person's ID and email", async () => {
   expect(await rows()).toEqual({ ...empty, verification: 1 })
 })
 
-test("signing out deletes the session", async () => {
+async function signedIn() {
   const context = await auth.$context
   const person = await context.internalAdapter.createUser(
     { email: "a@example.com", name: "" },
@@ -59,6 +59,11 @@ test("signing out deletes the session", async () => {
   )
   const { token } = await context.internalAdapter.createSession(person.id)
   const cookie = `${context.authCookies.sessionToken.name}=${token}.${await makeSignature(token, context.secret)}`
+  return { person, cookie }
+}
+
+test("signing out deletes the session", async () => {
+  const { person, cookie } = await signedIn()
   const currentUser = async () =>
     (await auth.api.getSession({ headers: new Headers({ cookie }) }))?.user.id
 
@@ -66,6 +71,45 @@ test("signing out deletes the session", async () => {
   await call("/sign-out", { headers: { cookie } })
   expect(await rows()).toEqual({ ...empty, user: 1, organization: 1, membership: 1 })
   expect(await currentUser()).toBeUndefined()
+})
+
+test("a failed sign-out says so, keeps the cookie and can be retried", async () => {
+  const { cookie } = await signedIn()
+  const signOut = () => call("/sign-out", { headers: { cookie } })
+  await trigger("session", "raise exception 'failed';", "delete")
+
+  const failed = await signOut()
+  expect(failed.status).toBe(500)
+  expect(failed.headers.getSetCookie()).toEqual([])
+  expect((await rows()).session).toBe(1)
+
+  await getDb().execute(sql`drop function before_write cascade`)
+  expect((await signOut()).status).toBe(200)
+  expect((await rows()).session).toBe(0)
+  expect((await signOut()).status).toBe(200)
+})
+
+test("a Google sign-in the database refuses returns to /app with an error", async () => {
+  const start = await call("/sign-in/social", { body: JSON.stringify({ provider: "google" }) })
+  const state = new URL((await start.json()).url).searchParams.get("state")
+  const cookie = start.headers
+    .getSetCookie()
+    .map((set) => set.split(";")[0])
+    .join("; ")
+  const claims = { sub: "a", email: "a@example.com", email_verified: true, name: "" }
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url")
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ access_token: "a", id_token: `${part({ alg: "RS256" })}.${part(claims)}.a` }),
+  )
+  onTestFinished(() => void vi.unstubAllGlobals())
+  await trigger("session", "raise exception 'failed';")
+
+  const callback = await call(`/callback/google?code=a&state=${state}`, {
+    method: "GET",
+    headers: { cookie },
+  })
+  expect(callback.status).toBe(303)
+  expect(callback.headers.get("location")).toBe(`${env.appOrigin}/app?error=callback_failed`)
 })
 
 test("one Google account can belong to only one user, and a refused one leaves no user", async () => {
@@ -113,13 +157,7 @@ test("a new Google account never joins an existing user by email", async () => {
 })
 
 test("auth serves only the routes the app uses, even when signed in", async () => {
-  const context = await auth.$context
-  const person = await context.internalAdapter.createUser(
-    { email: "a@example.com", name: "" },
-    { method: "admin" },
-  )
-  const { token } = await context.internalAdapter.createSession(person.id)
-  const cookie = `${context.authCookies.sessionToken.name}=${token}.${await makeSignature(token, context.secret)}`
+  const { cookie } = await signedIn()
   const get = (path: string) => call(path, { method: "GET", headers: { cookie } })
 
   expect((await call("/delete-user", { body: "{}", headers: { cookie } })).status).toBe(404)
@@ -127,14 +165,14 @@ test("auth serves only the routes the app uses, even when signed in", async () =
   expect((await get("/oauth2/public-client?client_id=direct")).status).toBe(404)
   expect((await call("/oauth2/introspect", { body: "{}", headers: { cookie } })).status).toBe(404)
 
-  // A callback without its state fails, and sends the person to the error page.
+  // A callback without its state fails, and sends the person back to sign in.
   const callback = await get("/callback/google")
   const location = callback.headers.get("location")
   assert(location)
   const error = new URL(location)
   expect(callback.status).toBe(302)
-  expect(error.pathname).toBe("/api/auth/error")
-  expect((await get(`/error${error.search}`)).status).toBe(200)
+  expect(error.pathname).toBe("/app")
+  expect(error.searchParams.has("error")).toBe(true)
 })
 
 async function googleSignIn(googleId: string, email = `${googleId}@example.com`) {
@@ -161,15 +199,15 @@ function organizations() {
 }
 
 // Truncate keeps functions and triggers, so drop them even when the test fails.
-async function trigger(table: string, body: string) {
+async function trigger(table: string, body: string, event = "insert") {
   await getDb().execute(
     sql.raw(`
-    create function before_insert() returns trigger language plpgsql as $$ begin ${body} end $$;
-    create trigger before_insert before insert on "${table}"
-      for each row execute function before_insert()`),
+    create function before_write() returns trigger language plpgsql as $$ begin ${body} end $$;
+    create trigger before_write before ${event} on "${table}"
+      for each row execute function before_write()`),
   )
   onTestFinished(async () => {
-    await getDb().execute(sql`drop function if exists before_insert cascade`)
+    await getDb().execute(sql`drop function if exists before_write cascade`)
   })
 }
 
@@ -224,7 +262,7 @@ test("a failed owner insert leaves no session or organization, and the next sign
   })
   expect(await rows()).toEqual({ ...empty, user: 1, account: 1 })
 
-  await getDb().execute(sql`drop function before_insert cascade`)
+  await getDb().execute(sql`drop function before_write cascade`)
   const id = await signIn("a")
   expect(await organizations()).toEqual([
     { id: expect.any(String), name: "My organization", owner: id },

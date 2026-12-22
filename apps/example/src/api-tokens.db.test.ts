@@ -138,6 +138,12 @@ test("an approved client reads the API as its owner, and renews after the owner 
   expect((await organizations(bearer(renewed.access_token))).status).toBe(200)
 })
 
+test("a signed-out owner is sent to sign in at /app", async () => {
+  const { location } = await authorize("")
+  expect(location.pathname).toBe("/app")
+  expect(location.searchParams.has("sig")).toBe(true)
+})
+
 test("the published terminal steps connect, read, update and renew", async () => {
   const { cookie } = await signedIn()
   const { info } = z
@@ -498,7 +504,6 @@ const authPaths = {
   "/sign-in/social": "public",
   "/callback/google": "public",
   "/sign-out": "public",
-  "/error": "public",
   "/oauth2/authorize": "public",
   "/oauth2/token": "public",
   "/oauth2/revoke": "public",

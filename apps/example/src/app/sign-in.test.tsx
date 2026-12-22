@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
 import { SignIn } from "./sign-in"
 
 const social = vi.hoisted(() => vi.fn())
@@ -40,3 +40,29 @@ test.each([
     expect(button.ariaDisabled).toBe("false")
   },
 )
+
+afterEach(() => vi.unstubAllGlobals())
+
+test("a failed Google sign-in returns to /app with the pending approval", async () => {
+  vi.stubGlobal("location", { search: "?client_id=direct&sig=x" })
+  social.mockReset().mockResolvedValue({ data: {}, error: null })
+  render(<SignIn email={undefined} />)
+  await act(async () => fireEvent.click(screen.getByRole("button")))
+  expect(social).toHaveBeenCalledExactlyOnceWith({
+    provider: "google",
+    callbackURL: "/app",
+    errorCallbackURL: "/app?client_id=direct&sig=x",
+  })
+})
+
+test("the page is left only after sign-out succeeds", async () => {
+  const replace = vi.fn()
+  vi.stubGlobal("location", { replace })
+  signOut.mockReset().mockResolvedValueOnce({ error: {} }).mockResolvedValueOnce({ error: null })
+  render(<SignIn email="a@example.com" />)
+  await act(async () => fireEvent.click(screen.getByRole("button")))
+  expect(screen.getByRole("alert").textContent).toBe("Sign-out failed.")
+  expect(replace).not.toHaveBeenCalled()
+  await act(async () => fireEvent.click(screen.getByRole("button")))
+  expect(replace).toHaveBeenCalledExactlyOnceWith("/app")
+})
