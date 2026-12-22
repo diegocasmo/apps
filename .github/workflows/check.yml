@@ -52,7 +52,7 @@ jobs:
         run: |
           if [ -n "$BASE" ]; then git fetch --quiet --depth=1 origin "$BASE"; fi
           pnpm run openapi:check $BASE
-      # next dev rewrites the block it manages in each app's AGENTS.md when a Next.js update changes it, so the check below fails until it's committed.
+      # next dev rewrites the block it manages in each app's AGENTS.md when a Next.js update changes it, so "No files changed" fails until it's committed.
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         name: Start each app's dev server
         run: |
@@ -65,6 +65,23 @@ jobs:
             kill -INT "$pid"
             wait "$pid" || true
           done
+      # After the other checks, because the generators write to the repo when something is out of date.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        name: Generated schema and migrations are up to date
+        run: |
+          failed=0
+          stale() { echo "Run 'mise exec -- $1' from the repository root and commit what it writes."; failed=1; }
+          auth="pnpm --filter ./packages/auth --fail-if-no-match run auth:generate"
+          $auth && git diff --exit-code packages/auth/src/schema.ts || stale "$auth"
+          for app in apps/*/; do
+            # db:generate reads only the newest snapshot and db:migrate only the journal, so a mismatch would skip a migration.
+            (cd "${app}drizzle" && diff <(jq -r '.entries[].tag | "\(.).sql", "meta/\(.[:4])_snapshot.json"' meta/_journal.json | sort) <(ls -d *.sql meta/*_snapshot.json | sort)) ||
+              { echo "The files in ${app}drizzle don't match its journal. Reset that folder to main, delete the files your branch added there, then run db:generate."; failed=1; }
+            # db:generate also exits 0 when it fails or writes a migration, so look for the one line that means neither.
+            (cd "$app" && pnpm --env-file=.env.example run db:generate) | tee /dev/stderr | grep "^No schema changes" > /dev/null ||
+              stale "pnpm --filter ./${app%/} --fail-if-no-match run db:generate"
+          done
+          exit $failed
       # Checks must only report. A changed file means one wrote to the repo, like Next creating a missing tsconfig.
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         name: No files changed
