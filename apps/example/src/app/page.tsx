@@ -37,10 +37,13 @@ async function Connections({ userId }: { userId: string }) {
     <>
       <h2>Connected clients</h2>
       <p>Disconnecting a client ends its access right away, wherever it runs.</p>
-      <ul>
+      {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- VoiceOver ignores a list without bullets unless it has the role */}
+      <ul role="list" className="grid gap-4">
         {items.map(({ clientId, name, approvedAt }) => (
-          <li key={clientId}>
-            {name ?? clientId}, approved {approvedAt.toISOString().slice(0, 10)}.{" "}
+          <li key={clientId} className="grid justify-items-center gap-2">
+            <span>
+              {name ?? clientId}, approved {approvedAt.toISOString().slice(0, 10)}.
+            </span>
             <Disconnect clientId={clientId} />
           </li>
         ))}

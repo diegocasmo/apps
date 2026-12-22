@@ -1,11 +1,13 @@
 "use client"
+import { FormError } from "@apps/ui/components/form-error"
+import { SubmitButton } from "@apps/ui/components/submit-button"
 import { useRouter } from "next/navigation"
 import { useActionState } from "react"
 import { authClient } from "../auth-client"
 
 export function Disconnect({ clientId }: { clientId: string }) {
   const router = useRouter()
-  const [error, action, pending] = useActionState(async () => {
+  const [error, action] = useActionState(async () => {
     const { error } = await authClient
       .$fetch("/connections/disconnect", { method: "POST", body: { clientId } })
       .catch(() => ({ error: { message: undefined } }))
@@ -14,11 +16,9 @@ export function Disconnect({ clientId }: { clientId: string }) {
     return undefined
   }, undefined)
   return (
-    <form action={action} style={{ display: "inline" }}>
-      <button type="submit" disabled={pending}>
-        Disconnect
-      </button>
-      {error && <span role="alert"> {error}</span>}
+    <form action={action}>
+      <SubmitButton variant="outline">Disconnect</SubmitButton>
+      {error && <FormError>{error}</FormError>}
     </form>
   )
 }

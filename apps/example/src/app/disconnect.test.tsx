@@ -14,7 +14,7 @@ test("disconnect sends one request at a time, then refreshes the page", async ()
   const button = screen.getByRole<HTMLButtonElement>("button", { name: "Disconnect" })
 
   fireEvent.click(button)
-  expect(button.disabled).toBe(true)
+  expect(button.ariaDisabled).toBe("true")
   fireEvent.click(button)
   expect(request.mock.calls).toEqual([
     ["/connections/disconnect", { method: "POST", body: { clientId: "direct" } }],
@@ -22,7 +22,7 @@ test("disconnect sends one request at a time, then refreshes the page", async ()
 
   await act(async () => response.resolve({ data: {}, error: null }))
   expect(refresh).toHaveBeenCalledTimes(1)
-  expect(button.disabled).toBe(false)
+  expect(button.ariaDisabled).toBe("false")
 })
 
 test("a failed disconnect says so and can be retried", async () => {
@@ -32,5 +32,7 @@ test("a failed disconnect says so and can be retried", async () => {
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Disconnect" })))
   expect(screen.getByRole("alert").textContent).toContain("failed")
   expect(refresh).not.toHaveBeenCalled()
-  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Disconnect" }).disabled).toBe(false)
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Disconnect" }).ariaDisabled).toBe(
+    "false",
+  )
 })

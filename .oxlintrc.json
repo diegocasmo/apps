@@ -28,6 +28,30 @@
       "rules": {
         "node/no-process-env": "off"
       }
+    },
+    {
+      "files": ["apps/**/*.tsx"],
+      "rules": {
+        "react/forbid-elements": [
+          "error",
+          {
+            "forbid": [
+              {
+                "element": "button",
+                "message": "Use the accessible control from @apps/ui/components."
+              },
+              {
+                "element": "input",
+                "message": "Use the accessible control from @apps/ui/components."
+              },
+              {
+                "element": "label",
+                "message": "Use the accessible control from @apps/ui/components."
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "options": {
