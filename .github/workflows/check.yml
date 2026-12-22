@@ -76,7 +76,7 @@ jobs:
           for app in apps/*/; do
             # db:generate reads only the newest snapshot and db:migrate only the journal, so a mismatch would skip a migration.
             (cd "${app}drizzle" && diff <(jq -r '.entries[].tag | "\(.).sql", "meta/\(.[:4])_snapshot.json"' meta/_journal.json | sort) <(ls -d *.sql meta/*_snapshot.json | sort)) ||
-              { echo "The files in ${app}drizzle don't match its journal. Reset that folder to main, delete the files your branch added there, then run db:generate."; failed=1; }
+              { echo "The files in ${app}drizzle don't match its journal. Reset that folder to main, delete the files your branch added there, run db:generate, then put back any SQL you wrote by hand."; failed=1; }
             # db:generate also exits 0 when it fails or writes a migration, so look for the one line that means neither.
             (cd "$app" && pnpm --env-file=.env.example run db:generate) | tee /dev/stderr | grep "^No schema changes" > /dev/null ||
               stale "pnpm --filter ./${app%/} --fail-if-no-match run db:generate"
