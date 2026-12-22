@@ -58,6 +58,29 @@
       }
     },
     {
+      "files": ["apps/**/app/api/v[0-9]*/*/route.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "../../../../api",
+                "allowImportNames": ["api"],
+                "message": "Add the operation to the createApi app in the app's src/api.ts, which checks the caller. This file may import only `api`, and must pass it every request."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["*", "!../../../../api"],
+                "message": "Add the operation to the createApi app in the app's src/api.ts, which checks the caller. This file may import only `api`, and must pass it every request."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["apps/**/*.tsx"],
       "rules": {
         "react/forbid-elements": [
