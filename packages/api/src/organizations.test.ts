@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
-import { organizationName, organizationRoutes } from "./organizations"
+import { organizationName } from "./organization-schemas"
+import { organizationRoutes } from "./organizations"
 
 describe("organizationName", () => {
   test("trims and accepts 1 to 100 characters", () => {

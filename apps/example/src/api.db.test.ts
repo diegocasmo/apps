@@ -1,4 +1,5 @@
 import { organizationNotFound, unauthenticatedProblem } from "@apps/api"
+import { createClient } from "@apps/api/client"
 import { createApi } from "@apps/api/server"
 import { authenticate } from "@apps/auth"
 import { makeSignature } from "better-auth/crypto"
@@ -310,3 +311,30 @@ test.each(Object.entries(ownership))(
     expect(await rows()).toEqual(before)
   },
 )
+
+test("the shared client reads and updates as its caller, and returns the API's denials", async () => {
+  const [owner, other] = [await signedIn(), await signedIn()]
+  const as = (cookie?: string) =>
+    createClient((path, init) => {
+      const headers = new Headers(init.headers)
+      if (cookie) headers.set("Cookie", cookie)
+      headers.set("Origin", env.appOrigin)
+      const handle = init.method === "PUT" ? PUT : GET
+      return handle(new Request(new URL(path, env.appOrigin), { ...init, headers }))
+    })
+  const client = as(owner.cookie)
+  const id = await ownedOrganizationId(owner.userId)
+  const mine = { id, name: "My organization" }
+  const { status, detail } = organizationNotFound
+
+  expect(await client.listOrganizations()).toEqual({ data: { items: [mine] } })
+  expect(await as(other.cookie).updateOrganization(id, { name: "Taken over" })).toEqual({
+    error: { status, detail },
+  })
+  expect(await client.getOrganization(id)).toEqual({ data: mine })
+  expect((await client.updateOrganization(id, { name: " " })).error?.status).toBe(422)
+  expect((await as().listOrganizations()).error?.status).toBe(401)
+  expect(await client.updateOrganization(id, { name: "Acme" })).toEqual({
+    data: { id, name: "Acme" },
+  })
+})
