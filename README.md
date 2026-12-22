@@ -44,19 +44,15 @@ Each app reads its settings only in `src/env.ts`, using the checks in [packages/
 
 ## Database
 
-Each app has its own PostgreSQL database, using the client in [packages/db](packages/db). `db:start` runs the PostgreSQL pinned in `mise.toml`, shared by every worktree, with a database for each app that its `.env.example` points to. Keep the pin equal to production's version. In production, each app uses its own Neon database, created in Vercel under Storage and connected to the app's Vercel project.
+Each app has its own PostgreSQL database, using the client in [packages/db](packages/db). `db:start` runs the PostgreSQL pinned in `mise.toml`, shared by every worktree, with a database for each app that its `.env.example` points to. In production, each app uses its own Neon database, created in Vercel under Storage and connected to the app's Vercel project.
 
 The root `test` script runs `db:start` first. Each app's `vitest.config.ts` re-exports [the shared test config](vitest.apps.ts). There, every `*.db.test.ts` file gets its own empty, migrated database from [a shared setup file](packages/db/src/test-database.ts), which refuses any other database while tests run. `*.server.test.ts` files run in Node, and other tests in a browser-like DOM.
 
-Give every table we create a `uuid` primary key that defaults to `pg_catalog.uuidv7()`, so new rows stay together in the index. Leave IDs from other services, secrets and the IDs Better Auth supplies itself unchanged. Before migrating any database, check that `psql <DATABASE_URL_UNPOOLED> -c "select current_setting('server_version'), uuid_extract_version(pg_catalog.uuidv7())"` reports the version pinned in `mise.toml` and `7`.
+Give every table we create a `uuid` primary key that defaults to `pg_catalog.uuidv7()`, so new rows stay together in the index. Leave IDs from other services, secrets and the IDs Better Auth supplies itself unchanged.
 
 Each app defines its tables in `src/schema.ts`. Apply its migrations with `db:migrate`, which uses [the shared Drizzle config](packages/db/src/config.ts).
 
-- Never edit a migration that has been applied anywhere; add a new one.
-- Generate migrations on an up-to-date `main`. Drizzle skips a migration older than the last one applied to a database, without an error, so regenerate yours if another one merged first. Then drop the app's local database and run `db:start` and `db:migrate` to rebuild it from `main`'s history.
 - Migrate a database before deploying code that needs the change. Keep each change additive: add a column as nullable or with a default, backfill it, and add constraints or remove old columns in later migrations once no code needs them.
-- Run one migration at a time per database.
-- A failed run applies none of its pending migrations, and Drizzle doesn't print why. To see the error without changing anything, replay every pending migration, in order, in one transaction you roll back: `psql <DATABASE_URL_UNPOOLED> -v ON_ERROR_STOP=1 -c BEGIN -f <first> -f <next> -c ROLLBACK`. Fix the cause and run `db:migrate` again.
 - If a migration damages data, restore the database from Neon's history, within the limits of [its plan](https://neon.com/docs/introduction/plans).
 
 ## Sign-in
