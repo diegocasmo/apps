@@ -3,6 +3,7 @@ import { servedPaths } from "@apps/auth"
 import { assert, expect, test } from "vitest"
 import { z } from "zod"
 import { GET, POST } from "./app/api/v1/[...path]/route"
+import { GET as getCatalog } from "./app/.well-known/api-catalog/route"
 import { GET as getBundle } from "./app/docs/redoc.js/route"
 import { GET as getDocs } from "./app/docs/route"
 import { api } from "./api"
@@ -120,4 +121,27 @@ test("the docs page loads Redoc and the document from this app", async () => {
   const credit = "https://redocly.com/redoc/"
   expect(page).toContain(credit)
   expect(await (await getBundle()).text()).toContain(credit)
+})
+
+test("the API catalog links to this app's API, its document and its docs", async () => {
+  const catalog = getCatalog()
+  expect(catalog.headers.get("Content-Type")).toBe(
+    'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
+  )
+  expect(catalog.headers.get("Link")).toBe(
+    `<${env.appOrigin}/.well-known/api-catalog>; rel="api-catalog"`,
+  )
+  expect(catalog.headers.get("Access-Control-Allow-Origin")).toBe("*")
+
+  const { servers } = await fetchDocument()
+  const type = ({ headers }: Response) => headers.get("Content-Type")?.split(";")[0]
+  expect(await catalog.json()).toEqual({
+    linkset: [
+      {
+        anchor: env.appOrigin + servers[0].url,
+        "service-desc": [{ href: url, type: type(await GET(new Request(url))) }],
+        "service-doc": [{ href: `${env.appOrigin}/docs`, type: type(getDocs()) }],
+      },
+    ],
+  })
 })
