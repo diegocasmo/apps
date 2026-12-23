@@ -8,7 +8,7 @@ describe("organizationName", () => {
     expect(organizationName.safeParse("a".repeat(100)).success).toBe(true)
   })
 
-  test.each(["   ", "a".repeat(101)])("rejects %j", (name) => {
+  test.each(["   ", "a".repeat(101), "a\0b"])("rejects %j", (name) => {
     expect(organizationName.safeParse(name).success).toBe(false)
   })
 })

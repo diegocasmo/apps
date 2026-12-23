@@ -197,6 +197,15 @@ test("an owner's update keeps the ID and trims the name, and a cross-origin one 
   expect(await (await read(cookie, `/${id}`)).json()).toEqual({ id, name: "Acme Labs" })
 })
 
+test("an update to an invalid name gets 422 and keeps the saved one", async () => {
+  const { userId, cookie } = await signedIn()
+  const id = await ownedOrganizationId(userId)
+  const before = await organizationRow(id)
+  const response = await update(id, { cookie, origin: env.appOrigin }, { name: "a\0b" })
+  expect(response.status).toBe(422)
+  expect(await organizationRow(id)).toEqual(before)
+})
+
 const read = (cookie: string, path = "") =>
   GET(new Request(`${env.appOrigin}/api/v1/organizations${path}`, { headers: { cookie } }))
 

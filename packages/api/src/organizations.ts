@@ -92,7 +92,7 @@ export const updateOrganization = createRoute({
     415: problemResponse("The body isn't JSON", unsupportedMediaTypeProblem),
     422: problemResponse(
       "A field breaks a rule, or the body has a field that isn't editable",
-      problem(422, "Send only name, with 1 to 100 characters after trimming."),
+      problem(422, "Send only name, with 1 to 100 characters after trimming and no NUL (U+0000)."),
     ),
     500: serverError,
   },
