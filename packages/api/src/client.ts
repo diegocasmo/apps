@@ -1,5 +1,5 @@
 import type { z } from "zod"
-import { type Problem, problemDetails } from "./http"
+import { apiPath, type Problem, problemDetails } from "./http"
 import { organization, organizationList, organizationUpdate } from "./organization-schemas"
 
 export { organizationUpdate }
@@ -29,7 +29,7 @@ export async function request<S extends z.ZodType>(
     if (segments.some((segment) => ["", ".", ".."].includes(segment))) {
       throw new TypeError("A path segment is empty or only dots")
     }
-    const response = await send(`/api/v1/${segments.map(encodeURIComponent).join("/")}`, {
+    const response = await send(`${apiPath}/${segments.map(encodeURIComponent).join("/")}`, {
       method,
       ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     })
@@ -49,3 +49,10 @@ export const createClient = (send: Send) => ({
   updateOrganization: (id: string, update: z.input<typeof organizationUpdate>) =>
     request(send, organization, "PUT", ["organizations", id], update),
 })
+
+// TanStack Query counts a returned error as a success, so its functions must throw.
+export async function orThrow<T>(call: Promise<Result<T>>) {
+  const { data, error } = await call
+  if (error) throw new Error(error.detail, { cause: error })
+  return data
+}

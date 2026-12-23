@@ -4,17 +4,19 @@ import { z } from "zod"
 export const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
 const id = z.uuid().meta({ example: exampleId })
 
-export const nameLength = "Enter 1 to 100 characters."
+const nameLimits = { min: 1, max: 100 }
+export const nameLength = `${nameLimits.min} to ${nameLimits.max} characters`
+export const nameLengthError = `Enter ${nameLength}.`
 
 export const organizationName = z
   .string()
   .trim()
-  .min(1, nameLength)
-  .max(100, nameLength)
+  .min(nameLimits.min, nameLengthError)
+  .max(nameLimits.max, nameLengthError)
   // PostgreSQL can't store it in text.
   .refine((name) => !name.includes("\0"), "Remove the NUL character.")
   .meta({
-    description: "Trimmed, then 1 to 100 characters, without NUL (U+0000).",
+    description: `Trimmed, then ${nameLength}, without NUL (U+0000).`,
     example: "Acme",
   })
 

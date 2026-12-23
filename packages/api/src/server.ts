@@ -4,10 +4,12 @@ import { methodNotAllowed } from "hono/method-not-allowed"
 import { routePath } from "hono/route"
 import { z } from "zod"
 import {
+  apiPath,
   type BearerError,
   bearerChallenge,
   crossSiteProblem,
   malformedBodyProblem,
+  openapiPath,
   problem,
   type Problem,
   problemDetails,
@@ -44,9 +46,6 @@ export type ApiEnv = { Variables: { userId: string } }
 
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"])
 
-const basePath = "/api/v1"
-const documentPath = `${basePath}/openapi.json`
-
 // RFC 6901 gives these two characters a meaning in a pointer.
 const pointerKey = (key: string) => key.replaceAll("~", "~0").replaceAll("/", "~1")
 
@@ -69,7 +68,7 @@ function invalidProblems(routes: RouteConfig[]) {
       route.request?.body
         ? [
             [
-              `${route.method.toUpperCase()} /api/v1${route.path.replaceAll(/{([^}]+)}/g, ":$1")}`,
+              `${route.method.toUpperCase()} ${apiPath}${route.path.replaceAll(/{([^}]+)}/g, ":$1")}`,
               invalidResponse.parse(route.responses[422]).content["application/problem+json"]
                 .example,
             ] as const,
@@ -95,7 +94,7 @@ export function createApi({ title, appOrigin, authenticate, db }: ApiSettings) {
       }))
       return problemJson({ ...problem, errors })
     },
-  }).basePath(basePath)
+  }).basePath(apiPath)
   app.openAPIRegistry.registerComponent("securitySchemes", "bearer", {
     type: "http",
     scheme: "bearer",
@@ -121,7 +120,7 @@ export function createApi({ title, appOrigin, authenticate, db }: ApiSettings) {
   let document: Promise<{ body: string; etag: string }> | undefined
   app.use(async (c, next) => {
     // The contract is public, so only this exact path and its reads skip the gate.
-    if (c.req.path === documentPath && (c.req.method === "GET" || c.req.method === "HEAD")) {
+    if (c.req.path === openapiPath && (c.req.method === "GET" || c.req.method === "HEAD")) {
       return next()
     }
     // Built on the first request, once the app has added its own operations, so a body
@@ -192,12 +191,12 @@ export function createApi({ title, appOrigin, authenticate, db }: ApiSettings) {
       const generated = app.getOpenAPI31Document({
         openapi: "3.1.0",
         info: { title, version: "1", description: steps(appOrigin) },
-        servers: [{ url: basePath }],
+        servers: [{ url: apiPath }],
         security: [{ bearer: [] }, { oauth2: ["api"] }],
       })
       const paths = Object.fromEntries(
         Object.entries(generated.paths ?? {}).map(([path, item]) => [
-          path.slice(basePath.length),
+          path.slice(apiPath.length),
           item,
         ]),
       )

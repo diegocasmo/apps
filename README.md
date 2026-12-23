@@ -71,10 +71,6 @@ A script or terminal calls the API with an access token, which it gets the way a
 
 Within a version, add only response fields, optional request fields, operations and error statuses. Any other change goes to a new version while the old one keeps running. On a pull request, CI fails a change that breaks this, using the rules in [.oasdiff.yaml](.oasdiff.yaml).
 
-## Forms
-
-Build a form that people type in the way [the organization form](apps/example/src/app/app/organization.tsx) does. React Hook Form checks it with the API's own schema before sending. [`showApiError`](packages/api/src/form.ts) shows each API error under the field it names, and any other error for the whole form.
-
 ## Dependency updates
 
 [Renovate](https://docs.renovatebot.com) proposes dependency updates as pull requests. See [renovate.json](renovate.json).

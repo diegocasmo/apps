@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+export const apiPath = "/api/v1"
+export const openapiPath = `${apiPath}/openapi.json`
+
 const statusTitles = {
   400: "Bad Request",
   401: "Unauthorized",

@@ -1,6 +1,6 @@
 "use client"
 import { sendFromPage } from "@apps/api/browser"
-import { createClient, organizationUpdate } from "@apps/api/client"
+import { createClient, organizationUpdate, orThrow } from "@apps/api/client"
 import { showApiError } from "@apps/api/form"
 import { Button } from "@apps/ui/components/button"
 import { FormError } from "@apps/ui/components/form-error"
@@ -23,29 +23,30 @@ export function Organization() {
 }
 
 function Organizations() {
-  const { data, isFetching, refetch } = useQuery({
+  const { data, error, errorUpdateCount, isFetching, refetch } = useQuery({
     queryKey: ["organizations"],
-    queryFn: () => api.listOrganizations(),
-    // Offline, fail and offer a retry instead of waiting without a word.
+    queryFn: () => orThrow(api.listOrganizations()),
+    // Fail at once, even offline, and offer a retry instead of waiting without a word.
     networkMode: "always",
+    retry: false,
     // Another tab may have switched accounts, and a refresh here would put the new owner's
     // organization under the old owner's email.
     staleTime: Infinity,
   })
-  const items = data?.data?.items
   return (
     <>
       <h2>Organization</h2>
       <output>
-        {!data && "Loading…"}
-        {items?.length === 0 && "No organization found."}
+        {!data && !error && "Loading…"}
+        {data?.items.length === 0 && "No organization found."}
       </output>
-      {items?.map(({ id, name }) => (
+      {data?.items.map(({ id, name }) => (
         <NameForm key={id} id={id} savedName={name} />
       ))}
-      {data?.error && (
+      {/* A retry clears the error, and the button must stay to keep keyboard focus. */}
+      {!data && errorUpdateCount > 0 && (
         <>
-          {!isFetching && <FormError>{data.error.detail}</FormError>}
+          {error && <FormError>{error.message}</FormError>}
           {/* Not a form action: React would hold back every other one, such as a failed sign-out. */}
           <Button
             disabled={isFetching}
