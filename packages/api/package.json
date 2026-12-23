@@ -8,11 +8,13 @@
     "./catalog": "./src/catalog.ts",
     "./client": "./src/client.ts",
     "./form": "./src/form.ts",
+    "./query": "./src/query.ts",
     "./server": "./src/server.ts"
   },
   "dependencies": {
     "@apps/auth": "workspace:*",
     "@hono/zod-openapi": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "react-hook-form": "catalog:",

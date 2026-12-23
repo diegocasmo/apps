@@ -1,12 +1,13 @@
 "use client"
 import { sendFromPage } from "@apps/api/browser"
-import { createClient, organizationUpdate, orThrow } from "@apps/api/client"
+import { createClient, organizationUpdate } from "@apps/api/client"
 import { showApiError } from "@apps/api/form"
+import { useApiQuery } from "@apps/api/query"
 import { Button } from "@apps/ui/components/button"
 import { FormError } from "@apps/ui/components/form-error"
 import { TextField } from "@apps/ui/components/text-field"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 
@@ -23,9 +24,9 @@ export function Organization() {
 }
 
 function Organizations() {
-  const { data, error, errorUpdateCount, isFetching, refetch } = useQuery({
+  const { data, error, errorUpdateCount, isFetching, refetch } = useApiQuery({
     queryKey: ["organizations"],
-    queryFn: () => orThrow(api.listOrganizations()),
+    call: () => api.listOrganizations(),
     // Fail at once, even offline, and offer a retry instead of waiting without a word.
     networkMode: "always",
     retry: false,

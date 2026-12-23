@@ -49,10 +49,3 @@ export const createClient = (send: Send) => ({
   updateOrganization: (id: string, update: z.input<typeof organizationUpdate>) =>
     request(send, organization, "PUT", ["organizations", id], update),
 })
-
-// TanStack Query counts a returned error as a success, so its functions must throw.
-export async function orThrow<T>(call: Promise<Result<T>>) {
-  const { data, error } = await call
-  if (error) throw new Error(error.detail, { cause: error })
-  return data
-}
