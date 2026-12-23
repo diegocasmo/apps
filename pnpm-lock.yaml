@@ -268,8 +268,8 @@ catalogs:
       specifier: 7.94.0
       version: 7.94.0
     redoc:
-      specifier: 3.4.1
-      version: 3.4.1
+      specifier: 3.4.2
+      version: 3.4.2
     rolldown:
       specifier: 1.5.1
       version: 1.5.1
@@ -398,7 +398,7 @@ importers:
         version: 31.3.0(@noble/hashes@2.5.0)
       redoc:
         specifier: 'catalog:'
-        version: 3.4.1(@redocly/config@0.91.1)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+        version: 3.4.2(@redocly/config@0.91.1)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -2021,8 +2021,8 @@ packages:
   '@redocly/config@0.91.1':
     resolution: {integrity: sha512-sIl0BRxuwZkZhxyML60hIuTquSigvxgoQE0IbSNwyx6N0j53C5Imr2BpMDtVNqMn8vl51feZ453V07PBvSjAoA==}
 
-  '@redocly/redoc-opentelemetry@0.7.1':
-    resolution: {integrity: sha512-NQ+Xb/EGAe9FpxAyeqYyPwv5XtlRpmtEqwSWAtpNBDgsFn1z62gOwyofpRMH4fRyFRchXlnrnSlgRtyCzj6aFw==}
+  '@redocly/redoc-opentelemetry@0.8.0':
+    resolution: {integrity: sha512-qb7ar78GrGQ7Mnk6aMtsWmXX3ARewbFmMQgUTgyWzwR7LeLYkkauzbvG50EBLQWwoTPPLKAURFIfQznHDSHQ4A==}
 
   '@remix-run/route-pattern@0.22.1':
     resolution: {integrity: sha512-czdGJWh09Lapvcqt7Vb09KlrU2PhRJ8xQaI+AItTuD9aDJ5MAgxnS38lnys6Ll+6RJEqPiaUqTwIQhVLwFvv+w==}
@@ -3270,8 +3270,8 @@ packages:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
     engines: {node: '>=0.10.0'}
 
-  redoc@3.4.1:
-    resolution: {integrity: sha512-ft9XKPfRgR7Bfr1w9U6mmDO5aKjr/SIqTWTR0Qb5TlmAE1wk/Qa8uINPi3WgfguNxABhzDauQOzSlcJO5boqLg==}
+  redoc@3.4.2:
+    resolution: {integrity: sha512-ciRhK/aJcEIEZNnKntyDSrYMKpFX6bRPIOBuBkUu2lR0CfUKRJmRPTps3tVNP0sYkwvIdS+i6sVHHLfVGzOgnA==}
     engines: {node: '>=22', npm: '>=10.0.0'}
     peerDependencies:
       '@redocly/config': '>=0.65.0'
@@ -4595,7 +4595,7 @@ snapshots:
     dependencies:
       picomatch: 4.0.7
 
-  '@redocly/redoc-opentelemetry@0.7.1':
+  '@redocly/redoc-opentelemetry@0.8.0':
     dependencies:
       ulid: 3.0.2
 
@@ -5608,10 +5608,10 @@ snapshots:
 
   react@19.3.1: {}
 
-  redoc@3.4.1(@redocly/config@0.91.1)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
+  redoc@3.4.2(@redocly/config@0.91.1)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(styled-components@6.7.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@redocly/config': 0.91.1
-      '@redocly/redoc-opentelemetry': 0.7.1
+      '@redocly/redoc-opentelemetry': 0.8.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       react-router: 8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
