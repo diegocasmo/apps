@@ -84,7 +84,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "Trimmed, then 1 to 100 characters.",
+            "description": "Trimmed before its length is checked. NUL (U+0000) is refused.",
             "example": "Acme"
           }
         },
@@ -109,6 +109,27 @@
           },
           "detail": {
             "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "detail": {
+                  "type": "string"
+                },
+                "pointer": {
+                  "type": "string",
+                  "description": "JSON Pointer to the part of the body that breaks a rule.",
+                  "example": "#/name"
+                }
+              },
+              "required": [
+                "detail",
+                "pointer"
+              ],
+              "additionalProperties": {}
+            }
           }
         },
         "required": [
@@ -125,7 +146,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "description": "Trimmed, then 1 to 100 characters.",
+            "description": "Trimmed before its length is checked. NUL (U+0000) is refused.",
             "example": "Acme"
           }
         },
@@ -563,7 +584,13 @@
                 "example": {
                   "title": "Unprocessable Content",
                   "status": 422,
-                  "detail": "Send only name, with 1 to 100 characters after trimming."
+                  "detail": "Send only name, and fix each problem listed in errors.",
+                  "errors": [
+                    {
+                      "detail": "Enter 1 to 100 characters.",
+                      "pointer": "#/name"
+                    }
+                  ]
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"

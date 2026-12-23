@@ -1,6 +1,7 @@
 import { createRoute } from "@hono/zod-openapi"
 import { z } from "zod"
 import {
+  apiPath,
   bearerChallenge,
   crossSiteProblem,
   malformedBodyProblem,
@@ -13,6 +14,7 @@ import {
 } from "./http"
 import {
   exampleId,
+  nameMessage,
   organization,
   organizationList,
   organizationUpdate,
@@ -30,7 +32,7 @@ const unauthenticated = problemResponse("Unauthenticated", unauthenticatedProble
 
 export const organizationNotFound = problem(
   404,
-  "No organization was found with this ID. List yours with GET /api/v1/organizations.",
+  `No organization was found with this ID. List yours with GET ${apiPath}/organizations.`,
 )
 
 const serverError = problemResponse("The request failed on our side", serverErrorProblem)
@@ -90,10 +92,10 @@ export const updateOrganization = createRoute({
     ),
     404: notFound,
     415: problemResponse("The body isn't JSON", unsupportedMediaTypeProblem),
-    422: problemResponse(
-      "A field breaks a rule, or the body has a field that isn't editable",
-      problem(422, "Send only name, with 1 to 100 characters after trimming."),
-    ),
+    422: problemResponse("A field breaks a rule, or the body has a field that isn't editable", {
+      ...problem(422, "Send only name, and fix each problem listed in errors."),
+      errors: [{ detail: nameMessage, pointer: "#/name" }],
+    }),
     500: serverError,
   },
 })

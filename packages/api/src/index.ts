@@ -1,2 +1,2 @@
 export * from "./organizations"
-export { unauthenticatedProblem } from "./http"
+export { openapiPath, unauthenticatedProblem } from "./http"

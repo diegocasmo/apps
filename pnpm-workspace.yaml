@@ -6,6 +6,7 @@ catalog:
   "@better-auth/oauth-provider": 1.7.31
   "@base-ui/react": 1.10.0
   "@hono/zod-openapi": 1.6.5
+  "@hookform/resolvers": 7.0.25
   "@tailwindcss/turbopack": 4.3.5
   "@tanstack/react-query": 5.108.9
   "@testing-library/dom": 10.4.2
@@ -29,7 +30,8 @@ catalog:
   pg: 8.23.1
   react: 19.3.1
   react-dom: 19.3.1
-  redoc: 3.4.1
+  react-hook-form: 7.94.0
+  redoc: 3.4.2
   rolldown: 1.5.1
   server-only: 0.0.1
   tailwindcss: 4.3.5

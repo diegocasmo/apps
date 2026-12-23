@@ -1,51 +1,53 @@
 "use client"
-import { createClient } from "@apps/api/client"
+import { sendFromPage } from "@apps/api/browser"
+import { createClient, organizationUpdate } from "@apps/api/client"
+import { showApiError } from "@apps/api/form"
+import { useApiQuery } from "@apps/api/query"
 import { Button } from "@apps/ui/components/button"
 import { FormError } from "@apps/ui/components/form-error"
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
+import { TextField } from "@apps/ui/components/text-field"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useState } from "react"
+import { useForm } from "react-hook-form"
 
-const api = createClient((path, init) => fetch(path, init))
-
-async function loadOrganizations() {
-  const result = await api.listOrganizations()
-  if (result.error?.status !== 401) return result
-  // The session ended elsewhere, and a reload drops everything this page still shows.
-  location.reload()
-  return new Promise<never>(() => {})
-}
+const api = createClient(sendFromPage)
 
 export function Organization() {
   // Not shared: a cache that outlives this component would show the next owner this one's data.
   const [client] = useState(() => new QueryClient())
   return (
     <QueryClientProvider client={client}>
-      <Names />
+      <Organizations />
     </QueryClientProvider>
   )
 }
 
-function Names() {
-  const { data, isFetching, refetch } = useQuery({
+function Organizations() {
+  const { data, error, errorUpdateCount, isFetching, refetch } = useApiQuery({
     queryKey: ["organizations"],
-    queryFn: loadOrganizations,
-    // Offline, fail and offer a retry instead of waiting without a word.
+    call: () => api.listOrganizations(),
+    // Fail at once, even offline, and offer a retry instead of waiting without a word.
     networkMode: "always",
+    retry: false,
     // Another tab may have switched accounts, and a refresh here would put the new owner's
     // organization under the old owner's email.
     staleTime: Infinity,
   })
-  const names = data?.data?.items.map(({ name }) => name).join(", ")
   return (
     <>
       <h2>Organization</h2>
       <output>
-        {!data && "Loading…"}
-        {names === "" ? "No organization found." : names}
+        {!data && !error && "Loading…"}
+        {data?.items.length === 0 && "No organization found."}
       </output>
-      {data?.error && (
+      {data?.items.map(({ id, name }) => (
+        <NameForm key={id} id={id} savedName={name} />
+      ))}
+      {/* A retry clears the error, and the button must stay to keep keyboard focus. */}
+      {!data && errorUpdateCount > 0 && (
         <>
-          {!isFetching && <FormError>{data.error.detail}</FormError>}
+          {error && <FormError>{error.message}</FormError>}
           {/* Not a form action: React would hold back every other one, such as a failed sign-out. */}
           <Button
             disabled={isFetching}
@@ -57,5 +59,44 @@ function Names() {
         </>
       )}
     </>
+  )
+}
+
+function NameForm({ id, savedName }: { id: string; savedName: string }) {
+  const form = useForm({
+    resolver: zodResolver(organizationUpdate),
+    defaultValues: { name: savedName },
+  })
+  const { errors, isDirty, isSubmitSuccessful, isSubmitting } = form.formState
+
+  // Not a form action: a slow save would hold back every other one, such as a failed sign-out.
+  const save = form.handleSubmit(async (update) => {
+    const { data, error } = await api.updateOrganization(id, update)
+    if (error) return showApiError(form.setError, ["name"], error)
+    // Not reset(data): the update's rule refuses the ID, so the next save would fail unseen.
+    form.resetField("name", { defaultValue: data.name })
+  })
+
+  return (
+    <form
+      onSubmit={save}
+      onChange={() => form.clearErrors("root")}
+      noValidate
+      className="grid w-full max-w-xs gap-3"
+    >
+      <TextField
+        {...form.register("name")}
+        label="Name"
+        error={errors.name?.message}
+        autoComplete="organization"
+        readOnly={isSubmitting}
+        required
+      />
+      <Button type="submit" disabled={isSubmitting} focusableWhenDisabled>
+        Save
+      </Button>
+      <output>{isSubmitSuccessful && !isDirty && !isSubmitting && "Saved."}</output>
+      {errors.root?.api && !isSubmitting && <FormError>{errors.root.api.message}</FormError>}
+    </form>
   )
 }

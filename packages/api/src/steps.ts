@@ -1,3 +1,5 @@
+import { apiPath } from "./http"
+
 export const steps = (
   appOrigin: string,
 ) => String.raw`Call this API from a terminal with curl and openssl. Run every step in the same terminal.
@@ -32,9 +34,9 @@ save "$(curl -sS "$APP/api/auth/oauth2/token" -d client_id=direct -d grant_type=
 This prints your organization, then renames it to Acme Labs.
 
 ~~~sh
-LIST=$(curl -sS "$APP/api/v1/organizations" -H "Authorization: Bearer $ACCESS"); printf '%s\n' "$LIST"
+LIST=$(curl -sS "$APP${apiPath}/organizations" -H "Authorization: Bearer $ACCESS"); printf '%s\n' "$LIST"
 ID=$(printf %s "$LIST" | field id)
-curl -sS -X PUT "$APP/api/v1/organizations/$ID" -H "Authorization: Bearer $ACCESS" -H 'Content-Type: application/json' -d '{"name":"Acme Labs"}'; echo
+curl -sS -X PUT "$APP${apiPath}/organizations/$ID" -H "Authorization: Bearer $ACCESS" -H 'Content-Type: application/json' -d '{"name":"Acme Labs"}'; echo
 ~~~
 
 ## Renew
