@@ -5,12 +5,12 @@ import { FormError } from "./form-error"
 import { Input } from "./input"
 import { Label } from "./label"
 
-type Props = Omit<ComponentProps<typeof Input>, "disabled" | "id" | "readOnly"> & {
+type Props = Omit<ComponentProps<typeof Input>, "disabled" | "id"> & {
   label: string
   error: string | undefined
 }
 
-export function TextField({ label, error, ...props }: Props) {
+export function TextField({ label, error, readOnly, ...props }: Props) {
   const id = useId()
   const { pending } = useFormStatus()
   const invalid = Boolean(error) && !pending
@@ -21,7 +21,7 @@ export function TextField({ label, error, ...props }: Props) {
         {...props}
         id={id}
         // Browsers drop keyboard focus from a disabled input.
-        readOnly={pending}
+        readOnly={readOnly || pending}
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? `${id}-error` : undefined}
       />

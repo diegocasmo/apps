@@ -1,3 +1,5 @@
+import { openapiPath } from "@apps/api"
+
 const page = `<!doctype html>
 <html lang="en">
   <head>
@@ -10,7 +12,7 @@ const page = `<!doctype html>
     </style>
   </head>
   <body>
-    <redoc spec-url="/api/v1/openapi.json" disable-telemetry="true"></redoc>
+    <redoc spec-url="${openapiPath}" disable-telemetry="true"></redoc>
     <script type="module" src="/docs/redoc.js"></script>
   </body>
 </html>

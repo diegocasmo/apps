@@ -20,6 +20,18 @@
       {
         "paths": [
           {
+            "name": "@tanstack/react-query",
+            "importNames": [
+              "useQuery",
+              "useQueries",
+              "useInfiniteQuery",
+              "useSuspenseQuery",
+              "useSuspenseQueries",
+              "useSuspenseInfiniteQuery"
+            ],
+            "message": "Use useApiQuery from @apps/api/query, so a failed API call is an error. For anything it can't do, disable this line and say why."
+          },
+          {
             "name": "react",
             "importNames": ["useEffect", "useLayoutEffect", "useInsertionEffect"],
             "allowTypeImports": true,

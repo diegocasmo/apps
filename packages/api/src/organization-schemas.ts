@@ -4,10 +4,20 @@ import { z } from "zod"
 export const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
 const id = z.uuid().meta({ example: exampleId })
 
-export const organizationName = z.string().trim().min(1).max(100).meta({
-  description: "Trimmed, then 1 to 100 characters.",
-  example: "Acme",
-})
+const nameLimits = { min: 1, max: 100 }
+export const nameMessage = `Enter ${nameLimits.min} to ${nameLimits.max} characters.`
+
+export const organizationName = z
+  .string()
+  .trim()
+  .min(nameLimits.min, nameMessage)
+  .max(nameLimits.max, nameMessage)
+  // PostgreSQL can't store it in text.
+  .refine((name) => !name.includes("\0"), "Remove the NUL character.")
+  .meta({
+    description: "Trimmed before its length is checked. NUL (U+0000) is refused.",
+    example: "Acme",
+  })
 
 // Loose, so adding a response field stays compatible for strict clients.
 export const organization = z

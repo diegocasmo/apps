@@ -1,8 +1,10 @@
+import { apiPath, openapiPath } from "./http"
+
 export function apiCatalog(appOrigin: string) {
   const linkset = [
     {
-      anchor: `${appOrigin}/api/v1`,
-      "service-desc": [{ href: `${appOrigin}/api/v1/openapi.json`, type: "application/json" }],
+      anchor: `${appOrigin}${apiPath}`,
+      "service-desc": [{ href: `${appOrigin}${openapiPath}`, type: "application/json" }],
       "service-doc": [{ href: `${appOrigin}/docs`, type: "text/html" }],
     },
   ]
