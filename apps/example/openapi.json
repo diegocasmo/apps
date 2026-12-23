@@ -109,6 +109,27 @@
           },
           "detail": {
             "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "detail": {
+                  "type": "string"
+                },
+                "pointer": {
+                  "type": "string",
+                  "description": "JSON Pointer to the part of the body that breaks a rule.",
+                  "example": "#/name"
+                }
+              },
+              "required": [
+                "detail",
+                "pointer"
+              ],
+              "additionalProperties": {}
+            }
           }
         },
         "required": [
@@ -563,7 +584,13 @@
                 "example": {
                   "title": "Unprocessable Content",
                   "status": 422,
-                  "detail": "Send only name, with 1 to 100 characters after trimming and no NUL (U+0000)."
+                  "detail": "Send only name, with 1 to 100 characters after trimming and no NUL (U+0000).",
+                  "errors": [
+                    {
+                      "detail": "Enter 1 to 100 characters.",
+                      "pointer": "#/name"
+                    }
+                  ]
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"

@@ -19,8 +19,21 @@ export const problemDetails = z
     title: z.string(),
     status: z.int(),
     detail: z.string(),
+    errors: z
+      .array(
+        z.looseObject({
+          detail: z.string(),
+          pointer: z.string().meta({
+            description: "JSON Pointer to the part of the body that breaks a rule.",
+            example: "#/name",
+          }),
+        }),
+      )
+      .optional(),
   })
   .meta({ id: "Problem" })
+
+export type Problem = z.infer<typeof problemDetails>
 
 // Write detail as the next step that lets the caller, often an agent, recover.
 export const problem = <S extends ProblemStatus>(status: S, detail: string) => ({
@@ -39,7 +52,7 @@ export const bearerChallenge = (error?: BearerError) =>
 
 export const problemResponse = (
   description: string,
-  example: ReturnType<typeof problem>,
+  example: Problem,
   headers: Record<string, z.ZodType> = {},
 ) => ({
   description,

@@ -100,7 +100,7 @@ test("a session that ended elsewhere reloads the page", async () => {
 
 async function typeName(name: string) {
   const input = await nameField()
-  fireEvent.change(input, { target: { value: name } })
+  await act(async () => fireEvent.change(input, { target: { value: name } }))
   return input
 }
 
@@ -110,7 +110,7 @@ test.each(["", "a".repeat(101)])(
     send.mockResolvedValueOnce(list("Acme"))
     render(<Organization />)
     const input = await typeName(name)
-    fireEvent.click(saveButton())
+    await act(async () => fireEvent.click(saveButton()))
     const alert = screen.getByRole("alert")
     expect(alert.textContent).toBe("Enter 1 to 100 characters.")
     expect(input.ariaInvalid).toBe("true")
@@ -160,6 +160,39 @@ test("a failed save keeps the typed name, and one retry at a time saves it", asy
   expect(screen.queryByText("Saved.")).toBeNull()
 })
 
+test.each([
+  ["#/name", "Taken.", true],
+  ["#/other", "Not now.", false],
+])("an API error for %s shows %j, and the next save works", async (pointer, shown, onField) => {
+  const refused = { title: "Problem", status: 422, detail: "Not now." }
+  send
+    .mockResolvedValueOnce(list("Acme"))
+    .mockResolvedValueOnce(
+      Response.json({ ...refused, errors: [{ detail: "Taken.", pointer }] }, { status: 422 }),
+    )
+    .mockResolvedValueOnce(Response.json({ id: crypto.randomUUID(), name: "Acme" }))
+  render(<Organization />)
+  const input = await nameField()
+  fireEvent.click(saveButton())
+  const alert = await screen.findByRole("alert")
+  expect(alert.textContent).toBe(shown)
+  expect(input.getAttribute("aria-describedby")).toBe(onField ? alert.id : null)
+  expect(document.activeElement === input).toBe(onField)
+
+  fireEvent.click(saveButton())
+  expect(await screen.findByText("Saved.")).toBeTruthy()
+})
+
+test("typing clears an API error", async () => {
+  send.mockResolvedValueOnce(list("Acme")).mockResolvedValueOnce(problem(500))
+  render(<Organization />)
+  await nameField()
+  fireEvent.click(saveButton())
+  await screen.findByRole("alert")
+  await typeName("Acme Labs")
+  expect(screen.queryByRole("alert")).toBeNull()
+})
+
 test("a slow save does not hold back a failed sign-out", async () => {
   send.mockResolvedValueOnce(list("Acme")).mockReturnValueOnce(new Promise(() => {}))
   signOut.mockResolvedValue({ error: {} })
@@ -171,6 +204,7 @@ test("a slow save does not hold back a failed sign-out", async () => {
   )
   await nameField()
   fireEvent.click(saveButton())
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(2))
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign out" })))
   expect(screen.getByRole("alert").textContent).toBe("Sign-out failed.")
 })

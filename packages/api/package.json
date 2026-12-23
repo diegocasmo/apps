@@ -4,8 +4,10 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./browser": "./src/browser.ts",
     "./catalog": "./src/catalog.ts",
     "./client": "./src/client.ts",
+    "./form": "./src/form.ts",
     "./server": "./src/server.ts"
   },
   "dependencies": {
@@ -13,6 +15,7 @@
     "@hono/zod-openapi": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
+    "react-hook-form": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

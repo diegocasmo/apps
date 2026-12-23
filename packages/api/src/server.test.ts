@@ -2,6 +2,7 @@ import { createRoute, type RouteConfig } from "@hono/zod-openapi"
 import { describe, expect, onTestFinished, test, vi } from "vitest"
 import { z } from "zod"
 import { problem, problemResponse } from "./http"
+import { exampleId } from "./organization-schemas"
 import { updateOrganization } from "./organizations"
 import { type Authenticate, createApi } from "./server"
 
@@ -160,7 +161,7 @@ test.each([
     "a field that isn't editable",
     "application/json",
     '{"name": "Acme", "id": "x"}',
-    documented(422),
+    { ...documented(422), errors: [{ detail: 'Unrecognized key: "id"', pointer: "#" }] },
   ],
   ["malformed JSON", "application/json", '{"name":', documented(400)],
   ["a body that isn't JSON", "text/plain", "Acme", documented(415)],
@@ -197,7 +198,10 @@ test("an app's own operation with a body gets its documented 422, and one withou
     createRoute({
       method: "put",
       path: "/projects/{project-id}",
-      request: { body: { content: { "application/json": { schema: z.object({ n: z.int() }) } } } },
+      request: {
+        params: z.object({ "project-id": z.uuid() }),
+        body: { content: { "application/json": { schema: z.object({ "a/b": z.int() }) } } },
+      },
       responses,
     })
   const invalid = problem(422, "Send n as an integer.")
@@ -209,11 +213,11 @@ test("an app's own operation with a body gets its documented 422, and one withou
       db: vi.fn(),
     })
     api.openapi(route, (c) => c.json({}, 200))
-    return (n: unknown) =>
-      api.request(`${appOrigin}/api/v1/projects/p`, {
+    return (n: unknown, id = exampleId) =>
+      api.request(`${appOrigin}/api/v1/projects/${id}`, {
         method: "PUT",
         headers: { ...sameOrigin, "Content-Type": "application/json" },
-        body: JSON.stringify({ n }),
+        body: JSON.stringify({ "a/b": n }),
       })
   }
 
@@ -221,7 +225,11 @@ test("an app's own operation with a body gets its documented 422, and one withou
     own({ 200: { description: "ok" }, 422: problemResponse("Invalid", invalid) }),
   )
   expect((await documented(1)).status).toBe(200)
-  expect(await (await documented("x")).json()).toEqual(invalid)
+  expect(await (await documented("x")).json()).toEqual({
+    ...invalid,
+    errors: [{ detail: "Invalid input: expected number, received string", pointer: "#/a~1b" }],
+  })
+  expect(await (await documented(1, "p")).json()).toEqual(invalid)
   const undocumented = app(own({ 200: { description: "ok" } }))
   expect((await undocumented(1)).status).toBe(500)
 })

@@ -1,5 +1,5 @@
 import type { z } from "zod"
-import { problemDetails } from "./http"
+import { type Problem, problemDetails } from "./http"
 import { organization, organizationList, organizationUpdate } from "./organization-schemas"
 
 export { organizationUpdate }
@@ -9,7 +9,12 @@ export { organizationUpdate }
 export type Send = (path: string, init: RequestInit) => Response | Promise<Response>
 
 // Without a status the API gave no usable answer, so a write may or may not have happened.
-export type ApiError = { status?: number; detail: string; cause?: unknown }
+export type ApiError = {
+  status?: number
+  detail: string
+  errors?: Problem["errors"]
+  cause?: unknown
+}
 export type Result<T> = { data: T; error?: undefined } | { data?: undefined; error: ApiError }
 
 export async function request<S extends z.ZodType>(
@@ -30,7 +35,8 @@ export async function request<S extends z.ZodType>(
     })
     const answer: unknown = await response.json()
     if (response.ok) return { data: schema.parse(answer) }
-    return { error: { status: response.status, detail: problemDetails.parse(answer).detail } }
+    const { detail, errors } = problemDetails.parse(answer)
+    return { error: { status: response.status, detail, errors } }
   } catch (cause) {
     const next = method === "GET" ? "Try again." : "Check whether it was saved, then try again."
     return { error: { detail: `The API gave no usable answer. ${next}`, cause } }

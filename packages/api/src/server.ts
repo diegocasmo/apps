@@ -9,6 +9,7 @@ import {
   crossSiteProblem,
   malformedBodyProblem,
   problem,
+  type Problem,
   problemDetails,
   serverErrorProblem,
   unauthenticatedProblem,
@@ -46,12 +47,15 @@ const safeMethods = new Set(["GET", "HEAD", "OPTIONS"])
 const basePath = "/api/v1"
 const documentPath = `${basePath}/openapi.json`
 
+// RFC 6901 gives these two characters a meaning in a pointer.
+const pointerKey = (key: string) => key.replaceAll("~", "~0").replaceAll("/", "~1")
+
 const hex = (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("")
 
 const problemHeaders = { "Content-Type": "application/problem+json", "Cache-Control": "no-store" }
 
-function problemJson(body: z.infer<typeof problemDetails>, headers: Record<string, string> = {}) {
+function problemJson(body: Problem, headers: Record<string, string> = {}) {
   return Response.json(body, { status: body.status, headers: { ...problemHeaders, ...headers } })
 }
 
@@ -60,7 +64,7 @@ const invalidResponse = z.object({
 })
 
 function invalidProblems(routes: RouteConfig[]) {
-  return new Map<string, z.infer<typeof problemDetails>>(
+  return new Map<string, Problem>(
     routes.flatMap((route) =>
       route.request?.body
         ? [
@@ -83,7 +87,13 @@ export function createApi({ title, appOrigin, authenticate, db }: ApiSettings) {
       const operation = `${c.req.method} ${routePath(c)}`
       const problem = invalid?.get(operation)
       if (!problem) throw new Error(`No 422 problem for ${operation}`)
-      return problemJson(problem)
+      // The pointers are into the body.
+      if (result.target !== "json") return problemJson(problem)
+      const errors = result.error.issues.map(({ message, path }) => ({
+        detail: message,
+        pointer: ["#", ...path.map((key) => encodeURIComponent(pointerKey(String(key))))].join("/"),
+      }))
+      return problemJson({ ...problem, errors })
     },
   }).basePath(basePath)
   app.openAPIRegistry.registerComponent("securitySchemes", "bearer", {

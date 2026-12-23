@@ -1,20 +1,16 @@
 "use client"
-import { createClient, organizationUpdate, type Result } from "@apps/api/client"
+import { sendFromPage } from "@apps/api/browser"
+import { createClient, organizationUpdate } from "@apps/api/client"
+import { showApiError } from "@apps/api/form"
 import { Button } from "@apps/ui/components/button"
 import { FormError } from "@apps/ui/components/form-error"
 import { TextField } from "@apps/ui/components/text-field"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
-import { type SubmitEvent, useRef, useState } from "react"
+import { useState } from "react"
+import { useForm } from "react-hook-form"
 
-const api = createClient((path, init) => fetch(path, init))
-
-async function whileSignedIn<T>(call: Promise<Result<T>>) {
-  const result = await call
-  if (result.error?.status !== 401) return result
-  // The session ended elsewhere, and a reload drops everything this page still shows.
-  location.reload()
-  return new Promise<never>(() => {})
-}
+const api = createClient(sendFromPage)
 
 export function Organization() {
   // Not shared: a cache that outlives this component would show the next owner this one's data.
@@ -29,7 +25,7 @@ export function Organization() {
 function Organizations() {
   const { data, isFetching, refetch } = useQuery({
     queryKey: ["organizations"],
-    queryFn: () => whileSignedIn(api.listOrganizations()),
+    queryFn: () => api.listOrganizations(),
     // Offline, fail and offer a retry instead of waiting without a word.
     networkMode: "always",
     // Another tab may have switched accounts, and a refresh here would put the new owner's
@@ -64,50 +60,41 @@ function Organizations() {
   )
 }
 
-type SaveState = { saving?: boolean; saved?: boolean; invalid?: string; error?: string }
-
 function NameForm({ id, savedName }: { id: string; savedName: string }) {
-  const input = useRef<HTMLInputElement>(null)
-  const [name, setName] = useState(savedName)
-  const [{ saving, saved, invalid, error }, setState] = useState<SaveState>({})
+  const form = useForm({
+    resolver: zodResolver(organizationUpdate),
+    defaultValues: { name: savedName },
+  })
+  const { errors, isDirty, isSubmitSuccessful, isSubmitting } = form.formState
 
   // Not a form action: a slow save would hold back every other one, such as a failed sign-out.
-  async function save(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const parsed = organizationUpdate.safeParse({ name })
-    if (!parsed.success) {
-      setState({ invalid: parsed.error.issues.map((issue) => issue.message).join(" ") })
-      input.current?.focus()
-      return
-    }
-    setState({ saving: true })
-    const result = await whileSignedIn(api.updateOrganization(id, parsed.data))
-    if (result.error) return setState({ error: result.error.detail })
-    setName(result.data.name)
-    setState({ saved: true })
-  }
+  const save = form.handleSubmit(async (update) => {
+    const { data, error } = await api.updateOrganization(id, update)
+    if (error) return showApiError(form.setError, ["name"], error)
+    // Not reset(data): the update's rule refuses the ID, so the next save would fail unseen.
+    form.resetField("name", { defaultValue: data.name })
+  })
 
   return (
-    <form onSubmit={save} noValidate className="grid w-full max-w-xs gap-3">
+    <form
+      onSubmit={save}
+      onChange={() => form.clearErrors("root")}
+      noValidate
+      className="grid w-full max-w-xs gap-3"
+    >
       <TextField
-        ref={input}
+        {...form.register("name")}
         label="Name"
-        error={invalid}
-        name="name"
+        error={errors.name?.message}
         autoComplete="organization"
-        value={name}
-        onChange={(event) => {
-          setName(event.target.value)
-          setState({})
-        }}
-        readOnly={saving}
+        readOnly={isSubmitting}
         required
       />
-      <Button type="submit" disabled={saving} focusableWhenDisabled>
+      <Button type="submit" disabled={isSubmitting} focusableWhenDisabled>
         Save
       </Button>
-      <output>{saved && "Saved."}</output>
-      {error && <FormError>{error}</FormError>}
+      <output>{isSubmitSuccessful && !isDirty && !isSubmitting && "Saved."}</output>
+      {errors.root?.api && !isSubmitting && <FormError>{errors.root.api.message}</FormError>}
     </form>
   )
 }

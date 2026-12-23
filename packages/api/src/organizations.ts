@@ -13,6 +13,7 @@ import {
 } from "./http"
 import {
   exampleId,
+  nameLength,
   organization,
   organizationList,
   organizationUpdate,
@@ -90,10 +91,13 @@ export const updateOrganization = createRoute({
     ),
     404: notFound,
     415: problemResponse("The body isn't JSON", unsupportedMediaTypeProblem),
-    422: problemResponse(
-      "A field breaks a rule, or the body has a field that isn't editable",
-      problem(422, "Send only name, with 1 to 100 characters after trimming and no NUL (U+0000)."),
-    ),
+    422: problemResponse("A field breaks a rule, or the body has a field that isn't editable", {
+      ...problem(
+        422,
+        "Send only name, with 1 to 100 characters after trimming and no NUL (U+0000).",
+      ),
+      errors: [{ detail: nameLength, pointer: "#/name" }],
+    }),
     500: serverError,
   },
 })

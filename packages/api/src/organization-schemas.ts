@@ -4,7 +4,7 @@ import { z } from "zod"
 export const exampleId = "0194f0a6-3b1c-7d2e-9f40-5a6b7c8d9e0f"
 const id = z.uuid().meta({ example: exampleId })
 
-const nameLength = "Enter 1 to 100 characters."
+export const nameLength = "Enter 1 to 100 characters."
 
 export const organizationName = z
   .string()
