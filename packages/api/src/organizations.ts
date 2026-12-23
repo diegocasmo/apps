@@ -14,8 +14,7 @@ import {
 } from "./http"
 import {
   exampleId,
-  nameLength,
-  nameLengthError,
+  nameMessage,
   organization,
   organizationList,
   organizationUpdate,
@@ -94,8 +93,8 @@ export const updateOrganization = createRoute({
     404: notFound,
     415: problemResponse("The body isn't JSON", unsupportedMediaTypeProblem),
     422: problemResponse("A field breaks a rule, or the body has a field that isn't editable", {
-      ...problem(422, `Send only name, with ${nameLength} after trimming and no NUL (U+0000).`),
-      errors: [{ detail: nameLengthError, pointer: "#/name" }],
+      ...problem(422, "Send only name, and fix each problem listed in errors."),
+      errors: [{ detail: nameMessage, pointer: "#/name" }],
     }),
     500: serverError,
   },
