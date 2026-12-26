@@ -3,7 +3,7 @@ packages:
   - packages/*
 
 catalog:
-  "@better-auth/oauth-provider": 1.7.31
+  "@better-auth/oauth-provider": 1.7.32
   "@base-ui/react": 1.10.0
   "@hono/zod-openapi": 1.6.5
   "@hookform/resolvers": 7.0.26
@@ -15,8 +15,8 @@ catalog:
   "@types/pg": 8.23.1
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
-  auth: 1.7.31
-  better-auth: 1.7.31
+  auth: 1.7.32
+  better-auth: 1.7.32
   class-variance-authority: 0.7.1
   cn: 0.5.2
   drizzle-kit: 0.31.11
