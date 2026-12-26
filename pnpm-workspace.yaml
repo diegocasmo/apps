@@ -6,7 +6,7 @@ catalog:
   "@better-auth/oauth-provider": 1.7.31
   "@base-ui/react": 1.10.0
   "@hono/zod-openapi": 1.6.5
-  "@hookform/resolvers": 7.0.26
+  "@hookform/resolvers": 7.0.27
   "@tailwindcss/turbopack": 4.3.5
   "@tanstack/react-query": 5.108.9
   "@testing-library/dom": 10.4.2
