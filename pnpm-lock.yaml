@@ -190,8 +190,8 @@ catalogs:
       specifier: 1.7.32
       version: 1.7.32
     '@hono/zod-openapi':
-      specifier: 1.6.5
-      version: 1.6.5
+      specifier: 1.7.0
+      version: 1.7.0
     '@hookform/resolvers':
       specifier: 7.0.27
       version: 7.0.27
@@ -413,7 +413,7 @@ importers:
         version: link:../auth
       '@hono/zod-openapi':
         specifier: 'catalog:'
-        version: 1.6.5(hono@5.0.5)(zod@4.6.7)
+        version: 1.7.0(hono@5.0.5)(zod@4.6.7)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
@@ -1341,11 +1341,11 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@hono/zod-openapi@1.6.5':
-    resolution: {integrity: sha512-Yj8QSuo8YLVKPLg5gGvPXcLZPH9Sy26GAzbeYkaDJSt3TWGJ7kSpVwPXvU4tjDj/2ZjlejKdUUzJbGdiBxr48A==}
+  '@hono/zod-openapi@1.7.0':
+    resolution: {integrity: sha512-D+RiCtLq3mMAgbxBnIggm/e8gXaT3vyN7YWmW2VqCVm9k2VZuFMSHB+5IEQ7CjdUbUzDBXco7LLLvZbTw6HVGg==}
     engines: {node: '>=16.0.0'}
     peerDependencies:
-      hono: '>=4.10.0'
+      hono: '>=4.13.18'
       zod: ^4.0.0
 
   '@hono/zod-validator@0.9.2':
@@ -4340,7 +4340,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@hono/zod-openapi@1.6.5(hono@5.0.5)(zod@4.6.7)':
+  '@hono/zod-openapi@1.7.0(hono@5.0.5)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.3.0(zod@4.6.7)
       '@hono/zod-validator': 0.9.2(hono@5.0.5)(zod@4.6.7)
