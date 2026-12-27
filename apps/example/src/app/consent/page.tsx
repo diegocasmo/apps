@@ -52,7 +52,15 @@ export default async function Consent({ searchParams }: Props) {
       {["127.0.0.1", "[::1]", "localhost"].includes(redirect.hostname) ? (
         <p>That address is a program on this computer. Allow it only if you just started it.</p>
       ) : null}
-      <p>It stays connected after you sign out of this browser.</p>
+      <p>
+        You can disconnect it at any time under{" "}
+        {/* A Link would keep /app in memory, and Forward would show it after someone else signed in. */}
+        {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
+        <a href="/app#connected-clients" className="underline underline-offset-4">
+          Connected clients
+        </a>
+        .
+      </p>
       <Approve />
     </main>
   )

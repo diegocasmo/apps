@@ -34,7 +34,7 @@ export default async function App({ searchParams }: Props) {
       {session && (
         <>
           <Organization key={session.user.id} />
-          <h2>Connected clients</h2>
+          <h2 id="connected-clients">Connected clients</h2>
           <Connections userId={session.user.id} />
         </>
       )}
