@@ -15,6 +15,7 @@
     "@apps/auth": "workspace:*",
     "@apps/db": "workspace:*",
     "@apps/env": "workspace:*",
+    "@apps/mcp": "workspace:*",
     "@apps/ui": "workspace:*",
     "@better-auth/oauth-provider": "catalog:",
     "@hookform/resolvers": "catalog:",
@@ -29,6 +30,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@better-auth/cimd": "catalog:",
     "@tailwindcss/turbopack": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",

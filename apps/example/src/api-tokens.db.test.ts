@@ -1,8 +1,6 @@
 import { localSignInPath, servedPaths } from "@apps/auth"
-import { makeSignature } from "better-auth/crypto"
 import { and, eq, like, sql } from "drizzle-orm"
 import { spawn } from "node:child_process"
-import { createHash, randomBytes } from "node:crypto"
 import { once } from "node:events"
 import { createServer } from "node:http"
 import { buffer } from "node:stream/consumers"
@@ -10,9 +8,19 @@ import { assert, expect, test } from "vitest"
 import { z } from "zod"
 import { GET as authGet, POST as authPost } from "./app/api/auth/[...all]/route"
 import { GET, PUT } from "./app/api/v1/[...path]/route"
-import { getAuth } from "./auth"
 import { getDb } from "./db"
 import { env } from "./env"
+import {
+  approve,
+  auth,
+  authorize,
+  consent,
+  exchange,
+  redirectUri,
+  signedIn,
+  signedInPost,
+  token,
+} from "./oauth-test-client"
 import {
   oauthAccessToken,
   oauthClient,
@@ -24,91 +32,6 @@ import {
 } from "./schema"
 
 const api = `${env.appOrigin}/api/v1`
-const redirectUri = "http://127.0.0.1:54321/callback"
-
-async function signedIn() {
-  const context = await getAuth().$context
-  const person = await context.internalAdapter.createUser(
-    { email: `${crypto.randomUUID()}@example.com`, name: "" },
-    { method: "admin" },
-  )
-  const { token } = await context.internalAdapter.createSession(person.id)
-  const cookie = `${context.authCookies.sessionToken.name}=${token}.${await makeSignature(token, context.secret)}`
-  return { userId: person.id, cookie }
-}
-
-const auth = (path: string, body: Record<string, string>) =>
-  authPost(
-    new Request(`${env.appOrigin}/api/auth${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams(body),
-    }),
-  )
-
-const token = (body: Record<string, string>) =>
-  auth("/oauth2/token", { client_id: "direct", ...body })
-
-async function authorize(cookie: string, resources: string[] = [api], clientId = "direct") {
-  const verifier = randomBytes(32).toString("base64url")
-  const state = randomBytes(8).toString("hex")
-  const url = new URL(`${env.appOrigin}/api/auth/oauth2/authorize`)
-  for (const [key, value] of Object.entries({
-    response_type: "code",
-    client_id: clientId,
-    redirect_uri: redirectUri,
-    scope: "api offline_access",
-    state,
-    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-    code_challenge_method: "S256",
-  }))
-    url.searchParams.set(key, value)
-  for (const resource of resources) url.searchParams.append("resource", resource)
-  const response = await authGet(new Request(url, { headers: { cookie } }))
-  const location = response.headers.get("location")
-  assert(location)
-  return { location: new URL(location, env.appOrigin), verifier, state }
-}
-
-async function consent(cookie: string, location: URL) {
-  expect(location.pathname).toBe("/consent")
-  const response = await authPost(
-    new Request(`${env.appOrigin}/api/auth/oauth2/consent`, {
-      method: "POST",
-      headers: { cookie, origin: env.appOrigin, "content-type": "application/json" },
-      body: JSON.stringify({ accept: true, oauth_query: location.search.slice(1) }),
-    }),
-  )
-  return new URL((await response.json()).url)
-}
-
-const tokens = z.object({ access_token: z.string(), refresh_token: z.string() })
-
-async function exchange(
-  { verifier, state }: { verifier: string; state: string },
-  callback: URL,
-  clientId = "direct",
-) {
-  expect(callback.origin + callback.pathname).toBe(redirectUri)
-  expect(callback.searchParams.get("state")).toBe(state)
-  const code = callback.searchParams.get("code")
-  assert(code)
-  const response = await token({
-    client_id: clientId,
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: redirectUri,
-    code_verifier: verifier,
-  })
-  expect(response.status).toBe(200)
-  return tokens.parse(await response.json())
-}
-
-async function approve(cookie: string, resources?: string[], clientId?: string) {
-  const started = await authorize(cookie, resources, clientId)
-  return exchange(started, await consent(cookie, started.location), clientId)
-}
-
 const bearer = (accessToken: string) => ({ authorization: `Bearer ${accessToken}` })
 const organizations = (headers: Record<string, string>) =>
   GET(new Request(`${api}/organizations`, { headers }))
@@ -307,7 +230,10 @@ test("a token for another resource, alone or with the API, gets 401", async () =
   const mcp = `${env.appOrigin}/mcp`
   const otherApp = "https://other.example/api/v1"
   for (const identifier of [mcp, otherApp]) {
-    await getDb().insert(oauthResource).values({ identifier, name: "", createdAt: new Date() })
+    await getDb()
+      .insert(oauthResource)
+      .values({ identifier, name: "", createdAt: new Date() })
+      .onConflictDoNothing()
     await getDb()
       .insert(oauthClientResource)
       .values({ clientId: "direct", resourceId: identifier, createdAt: new Date() })
@@ -324,14 +250,6 @@ test("a token for another resource, alone or with the API, gets 401", async () =
   expect(rows).toContainEqual({ resources: [mcp] })
 })
 
-const signedInPost = (cookie: string, path: string, body: unknown) =>
-  authPost(
-    new Request(`${env.appOrigin}/api/auth${path}`, {
-      method: "POST",
-      headers: { cookie, origin: env.appOrigin, "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  )
 const disconnect = (cookie: string) =>
   signedInPost(cookie, "/connections/disconnect", { clientId: "direct" })
 const connectionList = z.object({

@@ -41,8 +41,13 @@ export type ApiSettings = {
   db: () => Db
 }
 
-// Handlers get only the caller's ID, and check ownership themselves.
-export type ApiEnv = { Variables: { userId: string } }
+// Handlers get only the caller's ID, and check ownership themselves. Server code that already
+// verified the caller, such as /mcp, passes it as fetch's second argument, which no HTTP request
+// can set. A route that serves HTTP must pass only the request.
+export type ApiEnv = {
+  Bindings: { userId?: string } | undefined
+  Variables: { userId: string }
+}
 
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"])
 
@@ -140,7 +145,9 @@ export function createApi({ title, appOrigin, authenticate, db }: ApiSettings) {
       return problemJson(crossSiteProblem)
     }
 
-    const { userId, headers, error } = await authenticate(c.req.raw.headers)
+    const { userId, headers, error } = c.env?.userId
+      ? { userId: c.env.userId, headers: new Headers() }
+      : await authenticate(c.req.raw.headers)
     const cookies = headers.getSetCookie()
     if (!userId) {
       const response = problemJson(unauthenticatedProblem, {

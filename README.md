@@ -71,6 +71,21 @@ A script or terminal calls the API with an access token, which it gets the way a
 
 Within a version, add only response fields, optional request fields, operations and error statuses. Any other change goes to a new version while the old one keeps running. On a pull request, CI fails a change that breaks this, using the rules in [.oasdiff.yaml](.oasdiff.yaml).
 
+## MCP
+
+Each app serves the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp`, set up in [packages/mcp](packages/mcp). It has no tools yet. Connect a client to `<origin>/mcp`, then approve it in the browser:
+
+```sh
+claude mcp add --transport http <app> <origin>/mcp && claude mcp login <app>
+codex mcp add <app> --url <origin>/mcp && codex mcp login <app>
+```
+
+Tested with Claude Code 2.1.358 and Codex 0.180.0: connect, approve, renew after the owner signs out, and disconnect.
+
+- A client identifies itself with a [Client ID Metadata Document](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration#client-id-metadata-documents), an HTTPS address the app must be able to fetch. It must send `resource=<origin>/mcp`, as the spec requires, or its token is refused.
+- Its token works only at `/mcp`. Server code calls the API for the owner `/mcp` verified by passing `{ userId }` as the second argument of the API's `fetch`, never the client's token.
+- Every device running the same client shares one client ID. If one reuses a refresh token more than 30 seconds after renewing it, all of that owner's devices on that client must log in again.
+
 ## Dependency updates
 
 [Renovate](https://docs.renovatebot.com) proposes dependency updates as pull requests. See [renovate.json](renovate.json).

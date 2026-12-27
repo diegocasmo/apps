@@ -30,17 +30,37 @@ export default async function Consent({ searchParams }: Props) {
     .catch(() => null)
   if (!client) return <Problem text="Sign in, then start again from the app." />
   const redirect = new URL(redirectUri)
+  // An MCP client's ID is the address of its metadata, so its host is the part it can't make up.
+  const clientHost = URL.canParse(clientId) ? new URL(clientId).host : undefined
   return (
     <main>
       <h1>Allow access?</h1>
       <p>
-        <strong>{client.client_name}</strong> wants to use your account through the API, and will
-        send its approval to <code>{redirect.host}</code>.
+        {/* The client picks its name, and right-to-left text in it would reverse what follows. */}
+        <strong>
+          <bdi>{client.client_name}</bdi>
+        </strong>
+        {clientHost && (
+          <>
+            {" "}
+            from <code>{clientHost}</code>
+          </>
+        )}{" "}
+        wants to use your account through {clientHost ? "MCP" : "the API"}, and will send its
+        approval to <code>{redirect.host}</code>.
       </p>
-      {redirect.hostname === "127.0.0.1" || redirect.hostname === "localhost" ? (
+      {["127.0.0.1", "[::1]", "localhost"].includes(redirect.hostname) ? (
         <p>That address is a program on this computer. Allow it only if you just started it.</p>
       ) : null}
-      <p>It stays connected after you sign out of this browser.</p>
+      <p>
+        You can disconnect it at any time under{" "}
+        {/* A Link would keep /app in memory, and Forward would show it after someone else signed in. */}
+        {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
+        <a href="/app#connected-clients" className="underline underline-offset-4">
+          Connected clients
+        </a>
+        .
+      </p>
       <Approve />
     </main>
   )

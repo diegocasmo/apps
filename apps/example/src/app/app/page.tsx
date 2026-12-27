@@ -34,7 +34,7 @@ export default async function App({ searchParams }: Props) {
       {session && (
         <>
           <Organization key={session.user.id} />
-          <h2>Connected clients</h2>
+          <h2 id="connected-clients">Connected clients</h2>
           <Connections userId={session.user.id} />
         </>
       )}
@@ -52,7 +52,9 @@ async function Connections({ userId }: { userId: string }) {
         {items.map(({ clientId, name, approvedAt }) => (
           <li key={clientId} className="grid justify-items-center gap-2">
             <span>
-              {name ?? clientId}, approved {approvedAt.toISOString().slice(0, 10)}.
+              {/* Clients pick their own names, so two can share one; only the ID tells them apart. */}
+              <bdi>{name}</bdi> <code>{clientId}</code>, approved{" "}
+              {approvedAt.toISOString().slice(0, 10)}.
             </span>
             <Disconnect clientId={clientId} />
           </li>
