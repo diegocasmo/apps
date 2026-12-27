@@ -14,7 +14,6 @@ export function createMcp({ title, appOrigin, authenticate }: McpSettings) {
         { name: title, version: "1" },
         { capabilities: { tools: { listChanged: false } } },
       ),
-    // A subscription is checked only when it opens, so it would outlive a disconnect.
     { maxSubscriptions: 0 },
   )
   return async (request: Request) => {

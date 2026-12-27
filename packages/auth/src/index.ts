@@ -121,10 +121,7 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
       oauthProvider(provider),
       cimd({
         fetchClientMetadataResource,
-        // Requires a name, which the consent page shows.
         metadataProfile: "mcp-2026-07-28",
-        // Every token check looks its client up, so without this an outage where the document is
-        // hosted rejects valid tokens.
         metadataStaleIfError: "24h",
       }),
       apiTokens(tokenResources(baseURL), db),
@@ -155,7 +152,6 @@ export async function authenticate(auth: ReturnType<typeof createAuth>, headers:
     : { userId, headers: new Headers(), error: "invalid_token" as const }
 }
 
-// Never reads the cookie: /mcp serves clients the owner approved, not the browser session.
 export async function authenticateMcp(
   auth: ReturnType<typeof createAuth>,
   headers: Headers,

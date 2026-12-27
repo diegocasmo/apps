@@ -113,8 +113,7 @@ export const apiTokens = (resources: Resources, db: Db) =>
               if (params.resource !== undefined) return
               return { context: { [key]: { ...params, resource: resources.api } } }
             }
-            // Without it a client gets no refresh token and stops when the owner signs out. A
-            // request with no scope gets the client's registered ones, which include it.
+            // A request with no scope gets the client's registered ones, offline_access included.
             const scope = typeof params.scope === "string" ? params.scope : ""
             const scopes = scope.split(" ")
             if (!scopes.includes("mcp") || scopes.includes("offline_access")) return
