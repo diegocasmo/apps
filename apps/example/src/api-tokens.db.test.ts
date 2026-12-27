@@ -1,3 +1,4 @@
+import { ownedOrganizations } from "@apps/api/server"
 import { localSignInPath, servedPaths } from "@apps/auth"
 import { and, eq, like, sql } from "drizzle-orm"
 import { spawn } from "node:child_process"
@@ -16,6 +17,7 @@ import {
   authorize,
   consent,
   exchange,
+  heldBody,
   redirectUri,
   signedIn,
   signedInPost,
@@ -481,3 +483,35 @@ test.each(ownerOnly)(
     await exchange(pending, pending.location, clientId)
   },
 )
+
+test.each([
+  [
+    "a disconnected client",
+    async (cookie: string) => bearer((await approve(cookie)).access_token),
+    disconnect,
+  ],
+  [
+    "a signed-out browser",
+    async (cookie: string) => ({ cookie, origin: env.appOrigin }),
+    (cookie: string) => signedInPost(cookie, "/sign-out", {}),
+  ],
+])("%s can't finish a write it had already started", async (_, credentials, end) => {
+  const { cookie, userId } = await signedIn()
+  const headers = await credentials(cookie)
+  const [mine] = await ownedOrganizations(getDb(), userId)
+  assert(mine)
+  const body = JSON.stringify({ name: "Held" })
+  const init = {
+    method: "PUT",
+    headers: {
+      ...headers,
+      "content-type": "application/json",
+      "content-length": String(body.length),
+    },
+    body: heldBody(body, () => end(cookie)),
+    duplex: "half",
+  }
+  const held = await PUT(new Request(`${api}/organizations/${mine.id}`, init))
+  expect(held.status).toBe(401)
+  expect(await ownedOrganizations(getDb(), userId)).toEqual([mine])
+})

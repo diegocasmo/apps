@@ -108,6 +108,26 @@ export async function approve(
   return exchange(started, await consent(cookie, started.location), clientId)
 }
 
+// Sends the start of the body, then the rest only once `meanwhile` is done.
+export function heldBody(text: string, meanwhile: () => Promise<unknown>) {
+  const [start, rest] = [text.slice(0, 2), text.slice(2)].map((part) => Buffer.from(part))
+  let started = false
+  return new ReadableStream(
+    {
+      async pull(controller) {
+        if (!started) {
+          started = true
+          return controller.enqueue(start)
+        }
+        await meanwhile()
+        controller.enqueue(rest)
+        controller.close()
+      },
+    },
+    { highWaterMark: 0 },
+  )
+}
+
 export const signedInPost = (cookie: string, path: string, body: unknown) =>
   authPost(
     new Request(`${env.appOrigin}/api/auth${path}`, {

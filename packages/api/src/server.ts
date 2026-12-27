@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception"
 import { methodNotAllowed } from "hono/method-not-allowed"
 import { routePath } from "hono/route"
 import { z } from "zod"
+import { bufferBody } from "./body"
 import {
   apiPath,
   type BearerError,
@@ -26,7 +27,7 @@ import {
 import { type Db, ownedOrganizations, updateOwnedOrganization } from "./owned-organizations"
 import { steps } from "./steps"
 
-export { ownedOrganizations }
+export { bufferBody, ownedOrganizations }
 
 // headers carries what the response must set, such as a renewed session cookie.
 export type Authenticate = (
@@ -144,6 +145,10 @@ export function createApi({ title, appOrigin, authenticate, db }: ApiSettings) {
     ) {
       return problemJson(crossSiteProblem)
     }
+
+    const buffered = await bufferBody(c.req.raw)
+    if (!(buffered instanceof Request)) return problemJson(buffered)
+    c.req.raw = buffered
 
     const { userId, headers, error } = c.env?.userId
       ? { userId: c.env.userId, headers: new Headers() }

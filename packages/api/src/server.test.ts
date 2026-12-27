@@ -30,7 +30,7 @@ function setup(userId: string | null, setCookie?: string) {
   })
   const call = (method: string, headers: Record<string, string> = {}, path = "probe") =>
     api.request(`${appOrigin}/api/v1/${path}`, { method, headers })
-  return { call, authenticate, handler, db }
+  return { api, call, authenticate, handler, db }
 }
 
 const sameOrigin = { Cookie: "session=a", Origin: appOrigin, "Sec-Fetch-Site": "same-origin" }
@@ -263,4 +263,34 @@ test("a failure gets the 500 problem, and its message stays out of the response 
     ["API request failed:", "Error"],
     ["API request failed:", "TypeError"],
   ])
+})
+
+const upload = (headers: Record<string, string>, pull: UnderlyingDefaultSource["pull"]) => ({
+  method: "PUT",
+  headers,
+  body: new ReadableStream({ pull }, { highWaterMark: 0 }),
+  duplex: "half",
+})
+
+test("an anonymous body that is too large gets 413 without being read to the end", async () => {
+  const { api } = setup(null)
+  let sent = 0
+  const endless = upload({}, (controller) => {
+    sent += 64
+    controller.enqueue(new Uint8Array(64 * 1024))
+  })
+  await expectProblem(await api.request(`${appOrigin}/api/v1/probe`, endless), 413)
+  expect(sent).toBe(128)
+  const declared = upload({ "Content-Length": String(200 * 1024) }, () => void (sent = 0))
+  await expectProblem(await api.request(`${appOrigin}/api/v1/probe`, declared), 413)
+  expect(sent).toBe(128)
+})
+
+test("an upload that breaks off gets 400, and isn't logged as our failure", async () => {
+  const log = vi.spyOn(console, "error")
+  onTestFinished(() => log.mockRestore())
+  const { api } = setup("user-1")
+  const broken = upload({}, (controller) => controller.error(new Error("aborted")))
+  await expectProblem(await api.request(`${appOrigin}/api/v1/probe`, broken), 400)
+  expect(log).not.toHaveBeenCalled()
 })

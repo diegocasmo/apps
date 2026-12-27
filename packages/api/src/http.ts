@@ -9,6 +9,7 @@ const statusTitles = {
   403: "Forbidden",
   404: "Not Found",
   405: "Method Not Allowed",
+  413: "Content Too Large",
   415: "Unsupported Media Type",
   422: "Unprocessable Content",
   500: "Internal Server Error",
@@ -74,6 +75,9 @@ export const unsupportedMediaTypeProblem = problem(
   415,
   "Send the body with Content-Type: application/json.",
 )
+
+export const maxBodyKiB = 100
+export const tooLargeProblem = problem(413, `Send a body of at most ${maxBodyKiB} KiB.`)
 
 export const serverErrorProblem = problem(500, "The request failed on our side. Try again later.")
 

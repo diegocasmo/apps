@@ -1,5 +1,5 @@
 import { type ApiError, createClient, organizationList } from "@apps/api/client"
-import type { createApi } from "@apps/api/server"
+import { bufferBody, type createApi } from "@apps/api/server"
 import type { authenticateMcp } from "@apps/auth"
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
@@ -46,12 +46,13 @@ export function createMcp({ title, appOrigin, authenticate, api }: McpSettings) 
     const origin = request.headers.get("origin")
     if (origin !== null && origin !== appOrigin) return refuse(403, "Origin not allowed.")
 
+    const buffered = await bufferBody(request)
+    if (!(buffered instanceof Request)) return refuse(buffered.status, buffered.detail)
     const caller = await authenticate(request.headers)
     const { userId } = caller
     if (userId !== null) {
-      return createMcpHandler(() => serverFor(userId), { maxSubscriptions: 0 }).fetch(
-        withoutToken(request),
-      )
+      buffered.headers.delete("authorization")
+      return createMcpHandler(() => serverFor(userId), { maxSubscriptions: 0 }).fetch(buffered)
     }
     const { error } = caller
     const challenge = [
@@ -65,14 +66,6 @@ export function createMcp({ title, appOrigin, authenticate, api }: McpSettings) 
       { "WWW-Authenticate": `Bearer ${challenge}` },
     )
   }
-}
-
-// Next's request keeps its own copy of the headers, and passing it whole to new Request throws.
-function withoutToken({ url, method, headers: sent, body, signal }: Request) {
-  const headers = new Headers(sent)
-  headers.delete("authorization")
-  const init = { method, headers, body, signal, duplex: "half" }
-  return new Request(url, init)
 }
 
 const toolError = ({ detail }: ApiError) => ({
