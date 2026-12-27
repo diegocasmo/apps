@@ -67,8 +67,7 @@ export function createMcp({ title, appOrigin, authenticate, api }: McpSettings) 
   }
 }
 
-// Tools can read the request, and must never see the client's token. Next's request keeps its own
-// copy of the headers, and passing it whole to new Request throws.
+// Next's request keeps its own copy of the headers, and passing it whole to new Request throws.
 function withoutToken({ url, method, headers: sent, body, signal }: Request) {
   const headers = new Headers(sent)
   headers.delete("authorization")

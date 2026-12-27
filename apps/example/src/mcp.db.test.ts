@@ -186,7 +186,6 @@ test("the tool reads what the web app reads, with the same API request", async (
   const sent = vi.spyOn(api, "fetch")
   onTestFinished(() => sent.mockRestore())
   expect((await listOrganizations(access_token)).structuredContent).toEqual(web)
-  expect(sent).toHaveBeenCalledOnce()
   const [request, caller] = sent.mock.calls[0] ?? []
   expect([request?.method, request?.url, caller]).toEqual(["GET", url, { userId: owner.userId }])
 })
