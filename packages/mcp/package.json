@@ -6,8 +6,10 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@apps/api": "workspace:*",
     "@apps/auth": "workspace:*",
-    "@modelcontextprotocol/server": "catalog:"
+    "@modelcontextprotocol/server": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

@@ -1,28 +1,59 @@
+import { type ApiError, createClient, organizationList } from "@apps/api/client"
+import type { createApi } from "@apps/api/server"
 import type { authenticateMcp } from "@apps/auth"
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
+import { z } from "zod"
 
 type Authenticate = (headers: Headers) => ReturnType<typeof authenticateMcp>
 
-export type McpSettings = { title: string; appOrigin: string; authenticate: Authenticate }
+export type McpSettings = {
+  title: string
+  appOrigin: string
+  authenticate: Authenticate
+  api: Pick<ReturnType<typeof createApi>, "fetch">
+}
 
 const metadataPath = "/.well-known/oauth-protected-resource/mcp"
 
-export function createMcp({ title, appOrigin, authenticate }: McpSettings) {
-  const { fetch } = createMcpHandler(
-    () =>
-      new McpServer(
-        { name: title, version: "1" },
-        { capabilities: { tools: { listChanged: false } } },
-      ),
-    { maxSubscriptions: 0 },
-  )
+export function createMcp({ title, appOrigin, authenticate, api }: McpSettings) {
+  const serverFor = (userId: string) => {
+    const client = createClient((path, init) =>
+      api.fetch(new Request(new URL(path, appOrigin), init), { userId }),
+    )
+    const server = new McpServer(
+      { name: title, version: "1" },
+      { capabilities: { tools: { listChanged: false } } },
+    )
+    server.registerTool(
+      "list_organizations",
+      {
+        title: "List organizations",
+        // Claude Code and Codex don't show the model the output schema.
+        description: "List the organizations you own, each with its ID and name.",
+        inputSchema: z.strictObject({}),
+        outputSchema: organizationList,
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      async () => {
+        const { data, error } = await client.listOrganizations()
+        return error ? toolError(error) : { structuredContent: data }
+      },
+    )
+    return server
+  }
   return async (request: Request) => {
     // Only browsers send Origin. The SDK's own check ignores the scheme and port.
     const origin = request.headers.get("origin")
     if (origin !== null && origin !== appOrigin) return refuse(403, "Origin not allowed.")
 
     const caller = await authenticate(request.headers)
-    if (caller.userId !== null) return fetch(request)
+    const { userId } = caller
+    if (userId !== null) {
+      // Tools can read the request, and must never see the client's token. Changed in place
+      // because Next's request can't be copied with new Request.
+      request.headers.delete("authorization")
+      return createMcpHandler(() => serverFor(userId), { maxSubscriptions: 0 }).fetch(request)
+    }
     const { error } = caller
     const challenge = [
       ...(error ? [`error="${error}"`] : []),
@@ -36,6 +67,11 @@ export function createMcp({ title, appOrigin, authenticate }: McpSettings) {
     )
   }
 }
+
+const toolError = ({ detail }: ApiError) => ({
+  isError: true as const,
+  content: [{ type: "text" as const, text: detail }],
+})
 
 function refuse(status: number, message: string, headers: Record<string, string> = {}) {
   return Response.json(
