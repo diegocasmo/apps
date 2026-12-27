@@ -9,6 +9,7 @@ import {
   problem,
   problemResponse,
   serverErrorProblem,
+  tooLargeProblem,
   unauthenticatedProblem,
   unsupportedMediaTypeProblem,
 } from "./http"
@@ -91,6 +92,7 @@ export const updateOrganization = createRoute({
       crossSiteProblem,
     ),
     404: notFound,
+    413: problemResponse("The body is too large", tooLargeProblem),
     415: problemResponse("The body isn't JSON", unsupportedMediaTypeProblem),
     422: problemResponse("A field breaks a rule, or the body has a field that isn't editable", {
       ...problem(422, "Send only name, and fix each problem listed in errors."),

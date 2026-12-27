@@ -87,7 +87,7 @@ test("the document describes every served operation, and only those", async () =
 })
 
 // The session gate answers every operation with 401 without a caller and every write with 403
-// when it carries cookies from another origin, and onError can answer any of them with 500.
+// when it carries cookies from another origin or 413 when its body is too large, and onError can answer any of them with 500.
 test("each operation documents the gate's errors and 500, and never a redirect", async () => {
   const { paths } = await fetchDocument()
   for (const [path, item] of Object.entries(paths)) {
@@ -95,7 +95,7 @@ test("each operation documents the gate's errors and 500, and never a redirect",
       const statuses = Object.keys(responses)
       expect(statuses, `${method} ${path}`).toEqual(expect.arrayContaining(["401", "500"]))
       if (!["get", "head", "options"].includes(method)) {
-        expect(statuses, `${method} ${path}`).toContain("403")
+        expect(statuses, `${method} ${path}`).toEqual(expect.arrayContaining(["403", "413"]))
       }
       expect(statuses.filter((status) => !/^[245]\d\d$/.test(status))).toEqual([])
     }

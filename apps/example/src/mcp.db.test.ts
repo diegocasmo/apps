@@ -14,6 +14,7 @@ import {
   approve,
   askToAuthorize,
   authorize,
+  heldBody,
   redirectUri,
   signedIn,
   signedInPost,
@@ -108,6 +109,20 @@ test("disconnecting ends access and renewal", async () => {
   expect(refused.status).toBe(401)
   expect(refused.headers.get("WWW-Authenticate")).toContain('error="invalid_token"')
   expect((await refresh(tokens.refresh_token)).status).toBe(400)
+})
+
+test("a disconnected client can't finish a call it had already started", async () => {
+  const { cookie } = await signedIn()
+  const { access_token } = await connect(cookie)
+  const call = async (meanwhile: () => Promise<unknown>) => {
+    const whole = mcpRequest(bearer(access_token), "tools/call", { name: "list_organizations" })
+    const body = heldBody(await whole.text(), meanwhile)
+    const init = { method: "POST", headers: whole.headers, body, duplex: "half" }
+    return POST(new Request(resource, init))
+  }
+  expect(await (await call(async () => {})).text()).toContain("My organization")
+  const disconnect = () => signedInPost(cookie, "/connections/disconnect", { clientId })
+  expect((await call(disconnect)).status).toBe(401)
 })
 
 test("the API's token and the browser session get 401 at /mcp", async () => {

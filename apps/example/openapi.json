@@ -540,6 +540,32 @@
               }
             }
           },
+          "413": {
+            "description": "The body is too large",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "title": "Content Too Large",
+                  "status": 413,
+                  "detail": "Send a body of at most 100 KiB."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "415": {
             "description": "The body isn't JSON",
             "headers": {
