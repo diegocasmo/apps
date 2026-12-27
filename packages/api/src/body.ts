@@ -2,7 +2,6 @@ import { malformedBodyProblem, maxBodyKiB, type Problem, tooLargeProblem } from 
 
 const maxBodySize = maxBodyKiB * 1024
 
-// Returns a copy of the request once its whole body has arrived, or the problem to answer with.
 // Call it before checking the caller: one checked first could hold its body back until its access
 // ended, then still finish.
 export async function bufferBody(request: Request): Promise<Request | Problem> {
