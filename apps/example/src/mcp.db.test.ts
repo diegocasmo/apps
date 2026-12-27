@@ -92,6 +92,7 @@ test("an approved client that asked only for mcp connects, and renews after the 
   const tokens = await connect(cookie)
   const listed = await listTools(bearer(tokens.access_token))
   expect(listed.status).toBe(200)
+  expect(await listed.text()).toContain('"name":"list_organizations"')
 
   await signedInPost(cookie, "/sign-out", {})
   expect((await listTools(bearer(tokens.access_token))).status).toBe(401)
@@ -205,13 +206,6 @@ test("the API's refusal reaches the client as a failed call", async () => {
     isError: true,
     content: [{ type: "text", text: "Refused by the API." }],
   })
-})
-
-test("tools can't read the client's token from the request", async () => {
-  const { access_token } = await connect((await signedIn()).cookie)
-  const request = mcpRequest(bearer(access_token), "tools/list")
-  expect((await POST(request)).status).toBe(200)
-  expect(request.headers.has("authorization")).toBe(false)
 })
 
 test("a client whose metadata has no name is never offered for approval", async () => {

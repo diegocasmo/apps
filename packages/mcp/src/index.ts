@@ -49,10 +49,9 @@ export function createMcp({ title, appOrigin, authenticate, api }: McpSettings) 
     const caller = await authenticate(request.headers)
     const { userId } = caller
     if (userId !== null) {
-      // Tools can read the request, and must never see the client's token. Changed in place
-      // because Next's request can't be copied with new Request.
-      request.headers.delete("authorization")
-      return createMcpHandler(() => serverFor(userId), { maxSubscriptions: 0 }).fetch(request)
+      return createMcpHandler(() => serverFor(userId), { maxSubscriptions: 0 }).fetch(
+        withoutToken(request),
+      )
     }
     const { error } = caller
     const challenge = [
@@ -66,6 +65,15 @@ export function createMcp({ title, appOrigin, authenticate, api }: McpSettings) 
       { "WWW-Authenticate": `Bearer ${challenge}` },
     )
   }
+}
+
+// Tools can read the request, and must never see the client's token. Next's request keeps its own
+// copy of the headers, and passing it whole to new Request throws.
+function withoutToken({ url, method, headers: sent, body, signal }: Request) {
+  const headers = new Headers(sent)
+  headers.delete("authorization")
+  const init = { method, headers, body, signal, duplex: "half" }
+  return new Request(url, init)
 }
 
 const toolError = ({ detail }: ApiError) => ({
