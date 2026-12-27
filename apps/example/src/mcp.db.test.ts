@@ -45,19 +45,24 @@ beforeEach(async () => {
 
 const connect = (cookie: string) => approve(cookie, [resource], clientId, "mcp")
 
-const listTools = (headers: Record<string, string> = {}) =>
-  POST(
-    new Request(resource, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-        "mcp-protocol-version": "2025-11-25",
-        ...headers,
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
-    }),
-  )
+const mcpRequest = (headers: Record<string, string>, method: string, params?: object) =>
+  new Request(resource, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2025-11-25",
+      ...headers,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  })
+const listTools = (headers: Record<string, string> = {}) => POST(mcpRequest(headers, "tools/list"))
+const listOrganizations = async (accessToken: string) => {
+  const params = { name: "list_organizations", arguments: {} }
+  const response = await POST(mcpRequest(bearer(accessToken), "tools/call", params))
+  const [, message = ""] = /^data: (.+)$/m.exec(await response.text()) ?? []
+  return JSON.parse(message).result
+}
 const bearer = (accessToken: string) => ({ authorization: `Bearer ${accessToken}` })
 const refresh = (refresh_token: string, extra: Record<string, string> = {}) =>
   token({ client_id: clientId, grant_type: "refresh_token", refresh_token, ...extra })
@@ -87,7 +92,7 @@ test("an approved client that asked only for mcp connects, and renews after the 
   const tokens = await connect(cookie)
   const listed = await listTools(bearer(tokens.access_token))
   expect(listed.status).toBe(200)
-  expect(await listed.text()).toContain('"tools":[]')
+  expect(await listed.text()).toContain('"name":"list_organizations"')
 
   await signedInPost(cookie, "/sign-out", {})
   expect((await listTools(bearer(tokens.access_token))).status).toBe(401)
@@ -169,6 +174,37 @@ test("a connected client can't open a stream that would outlive a disconnect", a
     }),
   )
   expect(await listen.json()).toMatchObject({ error: { message: "Subscription limit reached" } })
+})
+
+test("the tool reads what the web app reads, with the same API request", async () => {
+  const [owner] = [await signedIn(), await signedIn()]
+  const url = `${env.appOrigin}/api/v1/organizations`
+  const web = await (await apiGet(new Request(url, { headers: { cookie: owner.cookie } }))).json()
+  expect(web.items).toHaveLength(1)
+  const { access_token } = await connect(owner.cookie)
+
+  const sent = vi.spyOn(api, "fetch")
+  onTestFinished(() => sent.mockRestore())
+  expect((await listOrganizations(access_token)).structuredContent).toEqual(web)
+  const [request, caller] = sent.mock.calls[0] ?? []
+  expect([request?.method, request?.url, caller]).toEqual(["GET", url, { userId: owner.userId }])
+})
+
+test("the API's refusal reaches the client as a failed call", async () => {
+  const { access_token } = await connect((await signedIn()).cookie)
+  const denied = vi
+    .spyOn(api, "fetch")
+    .mockImplementation(async () =>
+      Response.json(
+        { title: "Forbidden", status: 403, detail: "Refused by the API." },
+        { status: 403 },
+      ),
+    )
+  onTestFinished(() => denied.mockRestore())
+  expect(await listOrganizations(access_token)).toEqual({
+    isError: true,
+    content: [{ type: "text", text: "Refused by the API." }],
+  })
 })
 
 test("a client whose metadata has no name is never offered for approval", async () => {

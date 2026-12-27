@@ -2,7 +2,7 @@ import type { z } from "zod"
 import { apiPath, type Problem, problemDetails } from "./http"
 import { organization, organizationList, organizationUpdate } from "./organization-schemas"
 
-export { organizationUpdate }
+export { organizationList, organizationUpdate }
 
 // Makes the HTTP call as one caller: a browser's fetch sends the session cookie, and a server
 // passes a function bound to the caller it verified.

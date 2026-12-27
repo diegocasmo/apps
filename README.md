@@ -73,7 +73,7 @@ Within a version, add only response fields, optional request fields, operations 
 
 ## MCP
 
-Each app serves the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp`, set up in [packages/mcp](packages/mcp). It has no tools yet. Connect a client to `<origin>/mcp`, then approve it in the browser:
+Each app serves the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp`, set up in [packages/mcp](packages/mcp). Its tools call the app's own API. Connect a client to `<origin>/mcp`, then approve it in the browser:
 
 ```sh
 claude mcp add --transport http <app> <origin>/mcp && claude mcp login <app>
