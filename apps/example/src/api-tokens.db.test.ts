@@ -500,18 +500,21 @@ test.each([
   const headers = await credentials(cookie)
   const [mine] = await ownedOrganizations(getDb(), userId)
   assert(mine)
-  const body = JSON.stringify({ name: "Held" })
-  const init = {
-    method: "PUT",
-    headers: {
-      ...headers,
-      "content-type": "application/json",
-      "content-length": String(body.length),
-    },
-    body: heldBody(body, () => end(cookie)),
-    duplex: "half",
+  const put = (name: string, meanwhile: () => Promise<unknown>) => {
+    const body = JSON.stringify({ name })
+    const init = {
+      method: "PUT",
+      headers: {
+        ...headers,
+        "content-type": "application/json",
+        "content-length": String(body.length),
+      },
+      body: heldBody(body, meanwhile),
+      duplex: "half",
+    }
+    return PUT(new Request(`${api}/organizations/${mine.id}`, init))
   }
-  const held = await PUT(new Request(`${api}/organizations/${mine.id}`, init))
-  expect(held.status).toBe(401)
-  expect(await ownedOrganizations(getDb(), userId)).toEqual([mine])
+  expect((await put("Before", async () => {})).status).toBe(200)
+  expect((await put("Held", () => end(cookie))).status).toBe(401)
+  expect(await ownedOrganizations(getDb(), userId)).toEqual([{ id: mine.id, name: "Before" }])
 })

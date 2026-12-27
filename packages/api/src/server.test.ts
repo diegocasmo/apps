@@ -274,16 +274,16 @@ const upload = (headers: Record<string, string>, pull: UnderlyingDefaultSource["
 
 test("an anonymous body that is too large gets 413 without being read to the end", async () => {
   const { api } = setup(null)
-  let sent = 0
-  const endless = upload({}, (controller) => {
-    sent += 64
+  let chunks = 0
+  const undeclared = upload({}, (controller) => {
+    if (++chunks > 2) throw new Error("Read past the limit")
     controller.enqueue(new Uint8Array(64 * 1024))
   })
-  await expectProblem(await api.request(`${appOrigin}/api/v1/probe`, endless), 413)
-  expect(sent).toBe(128)
-  const declared = upload({ "Content-Length": String(200 * 1024) }, () => void (sent = 0))
+  await expectProblem(await api.request(`${appOrigin}/api/v1/probe`, undeclared), 413)
+  const declared = upload({ "Content-Length": String(200 * 1024) }, () => {
+    throw new Error("Read a body declared too large")
+  })
   await expectProblem(await api.request(`${appOrigin}/api/v1/probe`, declared), 413)
-  expect(sent).toBe(128)
 })
 
 test("an upload that breaks off gets 400, and isn't logged as our failure", async () => {

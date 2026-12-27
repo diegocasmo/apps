@@ -114,16 +114,15 @@ test("disconnecting ends access and renewal", async () => {
 test("a disconnected client can't finish a call it had already started", async () => {
   const { cookie } = await signedIn()
   const { access_token } = await connect(cookie)
-  const call = mcpRequest(bearer(access_token), "tools/call", { name: "list_organizations" })
-  const init = {
-    method: "POST",
-    headers: call.headers,
-    body: heldBody(await call.text(), () =>
-      signedInPost(cookie, "/connections/disconnect", { clientId }),
-    ),
-    duplex: "half",
+  const call = async (meanwhile: () => Promise<unknown>) => {
+    const whole = mcpRequest(bearer(access_token), "tools/call", { name: "list_organizations" })
+    const body = heldBody(await whole.text(), meanwhile)
+    const init = { method: "POST", headers: whole.headers, body, duplex: "half" }
+    return POST(new Request(resource, init))
   }
-  expect((await POST(new Request(resource, init))).status).toBe(401)
+  expect(await (await call(async () => {})).text()).toContain("My organization")
+  const disconnect = () => signedInPost(cookie, "/connections/disconnect", { clientId })
+  expect((await call(disconnect)).status).toBe(401)
 })
 
 test("the API's token and the browser session get 401 at /mcp", async () => {
