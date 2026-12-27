@@ -1,0 +1,16 @@
+{
+  "name": "@apps/mcp",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@apps/auth": "workspace:*",
+    "@modelcontextprotocol/server": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -52,7 +52,9 @@ async function Connections({ userId }: { userId: string }) {
         {items.map(({ clientId, name, approvedAt }) => (
           <li key={clientId} className="grid justify-items-center gap-2">
             <span>
-              {name ?? clientId}, approved {approvedAt.toISOString().slice(0, 10)}.
+              {/* Clients pick their own names, so two can share one; only the ID tells them apart. */}
+              <bdi>{name}</bdi> <code>{clientId}</code>, approved{" "}
+              {approvedAt.toISOString().slice(0, 10)}.
             </span>
             <Disconnect clientId={clientId} />
           </li>

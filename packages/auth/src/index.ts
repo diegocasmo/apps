@@ -2,8 +2,10 @@ import { ok } from "node:assert"
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import { createAuthMiddleware, isAPIError } from "better-auth/api"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { cimd } from "@better-auth/cimd"
+import { fetchClientMetadataResource } from "@better-auth/cimd/node"
 import { oauthProvider } from "@better-auth/oauth-provider"
-import { apiResource, apiTokens, oauthProviderOptions } from "./api-tokens"
+import { apiTokens, oauthProviderOptions, tokenResources, type Verified } from "./api-tokens"
 import { isDevelopment } from "./development"
 import { localSignIn } from "./local-sign-in"
 import { membership, organization, ownedBy } from "./organization"
@@ -117,7 +119,15 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
     plugins: [
       accountIdentity,
       oauthProvider(provider),
-      apiTokens(apiResource(baseURL), db),
+      cimd({
+        fetchClientMetadataResource,
+        // Requires a name, which the consent page shows.
+        metadataProfile: "mcp-2026-07-28",
+        // Every token check looks its client up, so without this an outage where the document is
+        // hosted rejects valid tokens.
+        metadataStaleIfError: "24h",
+      }),
+      apiTokens(tokenResources(baseURL), db),
       connections(db),
       ...(local ? [localSignIn] : []),
     ],
@@ -139,11 +149,32 @@ export function createAuth({ db, baseURL, secret, google }: AuthSettings) {
 export async function authenticate(auth: ReturnType<typeof createAuth>, headers: Headers) {
   const authorization = headers.get("authorization")
   if (authorization === null) return authenticateSession(auth, headers)
-  const token = /^Bearer +(\S+) *$/i.exec(authorization)?.[1]
-  const { userId } = token ? await auth.api.verifyApiToken({ body: { token } }) : { userId: null }
+  const { userId } = await verifyBearer(auth, authorization, "api")
   return userId
     ? { userId, headers: new Headers() }
     : { userId, headers: new Headers(), error: "invalid_token" as const }
+}
+
+// Never reads the cookie: /mcp serves clients the owner approved, not the browser session.
+export async function authenticateMcp(
+  auth: ReturnType<typeof createAuth>,
+  headers: Headers,
+): Promise<Verified | { userId: null; error: undefined }> {
+  const authorization = headers.get("authorization")
+  return authorization === null
+    ? { userId: null, error: undefined }
+    : verifyBearer(auth, authorization, "mcp")
+}
+
+async function verifyBearer(
+  auth: ReturnType<typeof createAuth>,
+  authorization: string,
+  scope: "api" | "mcp",
+): Promise<Verified> {
+  const token = /^Bearer +(\S+) *$/i.exec(authorization)?.[1]
+  return token
+    ? auth.api.verifyToken({ body: { token, scope } })
+    : { userId: null, error: "invalid_token" }
 }
 
 async function authenticateSession(auth: ReturnType<typeof createAuth>, headers: Headers) {
