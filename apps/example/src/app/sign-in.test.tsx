@@ -44,7 +44,7 @@ test.each([
 afterEach(() => vi.unstubAllGlobals())
 
 test("a failed Google sign-in returns to /app with the pending approval", async () => {
-  vi.stubGlobal("location", { search: "?client_id=direct&sig=x" })
+  vi.stubGlobal("location", new URL("http://localhost/app?client_id=direct&sig=x"))
   social.mockReset().mockResolvedValue({ data: {}, error: null })
   render(<SignIn email={undefined} />)
   await act(async () => fireEvent.click(screen.getByRole("button")))
