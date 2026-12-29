@@ -8,6 +8,7 @@
     "./catalog": "./src/catalog.ts",
     "./client": "./src/client.ts",
     "./form": "./src/form.ts",
+    "./llms": "./src/llms.ts",
     "./query": "./src/query.ts",
     "./server": "./src/server.ts"
   },
