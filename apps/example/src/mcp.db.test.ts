@@ -7,6 +7,7 @@ import { GET as protectedResource } from "./app/.well-known/oauth-protected-reso
 import { GET as apiGet } from "./app/api/v1/[...path]/route"
 import Consent from "./app/consent/page"
 import { POST } from "./app/mcp/route"
+import Home from "./app/page"
 import { api } from "./api"
 import { getDb } from "./db"
 import { env } from "./env"
@@ -58,8 +59,8 @@ const mcpRequest = (headers: Record<string, string>, method: string, params?: ob
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   })
 const listTools = (headers: Record<string, string> = {}) => POST(mcpRequest(headers, "tools/list"))
-const listOrganizations = async (accessToken: string) => {
-  const params = { name: "list_organizations", arguments: {} }
+const callTool = async (accessToken: string, name: string, args: object = {}) => {
+  const params = { name, arguments: args }
   const response = await POST(mcpRequest(bearer(accessToken), "tools/call", params))
   const [, message = ""] = /^data: (.+)$/m.exec(await response.text()) ?? []
   return JSON.parse(message).result
@@ -200,7 +201,7 @@ test("the tool reads what the web app reads, with the same API request", async (
 
   const sent = vi.spyOn(api, "fetch")
   onTestFinished(() => sent.mockRestore())
-  expect((await listOrganizations(access_token)).structuredContent).toEqual(web)
+  expect((await callTool(access_token, "list_organizations")).structuredContent).toEqual(web)
   const [request, caller] = sent.mock.calls[0] ?? []
   expect([request?.method, request?.url, caller]).toEqual(["GET", url, { userId: owner.userId }])
 })
@@ -216,9 +217,78 @@ test("the API's refusal reaches the client as a failed call", async () => {
       ),
     )
   onTestFinished(() => denied.mockRestore())
-  expect(await listOrganizations(access_token)).toEqual({
+  expect(await callTool(access_token, "list_organizations")).toEqual({
     isError: true,
     content: [{ type: "text", text: "Refused by the API." }],
+  })
+})
+
+const organizationOf = async (cookie: string) => {
+  const url = `${env.appOrigin}/api/v1/organizations`
+  const { items } = await (await apiGet(new Request(url, { headers: { cookie } }))).json()
+  return items[0]
+}
+
+test("a rename through the tool is the API's own update, and the web app reads it", async () => {
+  const owner = await signedIn()
+  const { id } = await organizationOf(owner.cookie)
+  const { access_token } = await connect(owner.cookie)
+
+  const sent = vi.spyOn(api, "fetch")
+  onTestFinished(() => sent.mockRestore())
+  const renamed = await callTool(access_token, "update_organization", { id, name: " Acme " })
+  expect(renamed.structuredContent).toEqual({ id, name: "Acme" })
+  const [request, caller] = sent.mock.calls[0] ?? []
+  const url = `${env.appOrigin}/api/v1/organizations/${id}`
+  expect([request?.method, request?.url, caller]).toEqual(["PUT", url, { userId: owner.userId }])
+  expect(await organizationOf(owner.cookie)).toEqual({ id, name: "Acme" })
+})
+
+test("a name or ID that breaks the API's rules fails with the reason and changes nothing", async () => {
+  const { cookie } = await signedIn()
+  const before = await organizationOf(cookie)
+  const { access_token } = await connect(cookie)
+  for (const [input, reason] of [
+    [{ id: before.id, name: "a".repeat(101) }, "name: Enter 1 to 100 characters."],
+    [{ id: "..", name: "Acme" }, "id: Invalid UUID"],
+  ] as const) {
+    const refused = await callTool(access_token, "update_organization", input)
+    expect(refused.isError).toBe(true)
+    expect(refused.content[0].text).toContain(reason)
+  }
+  expect(await organizationOf(cookie)).toEqual(before)
+})
+
+test("another owner's organization can't be renamed", async () => {
+  const [caller, other] = [await signedIn(), await signedIn()]
+  const theirs = await organizationOf(other.cookie)
+  const { access_token } = await connect(caller.cookie)
+  const input = { id: theirs.id, name: "Taken" }
+  const refused = await callTool(access_token, "update_organization", input)
+  expect(refused.isError).toBe(true)
+  expect(refused.content[0].text).toContain("No organization was found with this ID.")
+  expect(await organizationOf(other.cookie)).toEqual(theirs)
+})
+
+test("each problem the API lists reaches the client", async () => {
+  const { access_token } = await connect((await signedIn()).cookie)
+  const errors = [
+    { pointer: "#/name", detail: "Too long." },
+    { pointer: "#/plan", detail: "Unknown." },
+  ]
+  const invalid = vi
+    .spyOn(api, "fetch")
+    .mockImplementation(async () =>
+      Response.json(
+        { title: "Unprocessable Content", status: 422, detail: "Fix each problem.", errors },
+        { status: 422 },
+      ),
+    )
+  onTestFinished(() => invalid.mockRestore())
+  const input = { id: crypto.randomUUID(), name: "Acme" }
+  expect(await callTool(access_token, "update_organization", input)).toEqual({
+    isError: true,
+    content: [{ type: "text", text: "Fix each problem.\n#/name: Too long.\n#/plan: Unknown." }],
   })
 })
 
@@ -244,6 +314,15 @@ test("server code calls the API as the owner it verified, and an HTTP request ca
   // Next passes a second argument to every route.
   const context = { params: Promise.resolve({ path: ["organizations"] }), userId: owner.userId }
   expect((await Reflect.apply(apiGet, undefined, [new Request(url), context])).status).toBe(401)
+})
+
+test("the homepage preview names only tools this app serves", async () => {
+  const { access_token } = await connect((await signedIn()).cookie)
+  const tools = await (await listTools(bearer(access_token))).text()
+  const html = await new Response((await prerender(Home())).prelude).text()
+  const named = Array.from(html.matchAll(/<code[^>]*>(\w+)</g), ([, name]) => name)
+  expect(named).not.toEqual([])
+  for (const name of named) expect(tools).toContain(`"name":"${name}"`)
 })
 
 test("the approval page names the client's host and where its approval goes", async () => {

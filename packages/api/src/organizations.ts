@@ -1,7 +1,6 @@
 import { createRoute } from "@hono/zod-openapi"
 import { z } from "zod"
 import {
-  apiPath,
   bearerChallenge,
   crossSiteProblem,
   malformedBodyProblem,
@@ -33,7 +32,7 @@ const unauthenticated = problemResponse("Unauthenticated", unauthenticatedProble
 
 export const organizationNotFound = problem(
   404,
-  `No organization was found with this ID. List yours with GET ${apiPath}/organizations.`,
+  "No organization was found with this ID. List your organizations to find a valid ID.",
 )
 
 const serverError = problemResponse("The request failed on our side", serverErrorProblem)

@@ -1,4 +1,10 @@
-import { type ApiError, createClient, organizationList } from "@apps/api/client"
+import {
+  type ApiError,
+  createClient,
+  organization,
+  organizationList,
+  organizationUpdate,
+} from "@apps/api/client"
 import { bufferBody, type createApi } from "@apps/api/server"
 import type { authenticateMcp } from "@apps/auth"
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
@@ -39,6 +45,27 @@ export function createMcp({ title, appOrigin, authenticate, api }: McpSettings) 
         return error ? toolError(error) : { structuredContent: data }
       },
     )
+    server.registerTool(
+      "update_organization",
+      {
+        title: "Update organization",
+        description:
+          "Rename an organization. You must own it. Get its ID from list_organizations. " +
+          "Returns the updated organization.",
+        inputSchema: organizationUpdate.extend({ id: organization.shape.id }),
+        outputSchema: organization,
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+      },
+      async ({ id, ...update }) => {
+        const { data, error } = await client.updateOrganization(id, update)
+        return error ? toolError(error) : { structuredContent: data }
+      },
+    )
     return server
   }
   return async (request: Request) => {
@@ -68,9 +95,14 @@ export function createMcp({ title, appOrigin, authenticate, api }: McpSettings) 
   }
 }
 
-const toolError = ({ detail }: ApiError) => ({
+const toolError = ({ detail, errors = [] }: ApiError) => ({
   isError: true as const,
-  content: [{ type: "text" as const, text: detail }],
+  content: [
+    {
+      type: "text" as const,
+      text: [detail, ...errors.map((error) => `${error.pointer}: ${error.detail}`)].join("\n"),
+    },
+  ],
 })
 
 function refuse(status: number, message: string, headers: Record<string, string> = {}) {
