@@ -343,7 +343,7 @@
                 "example": {
                   "title": "Not Found",
                   "status": 404,
-                  "detail": "No organization was found with this ID. List yours with GET /api/v1/organizations."
+                  "detail": "No organization was found with this ID. List your organizations to find a valid ID."
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
@@ -532,7 +532,7 @@
                 "example": {
                   "title": "Not Found",
                   "status": 404,
-                  "detail": "No organization was found with this ID. List yours with GET /api/v1/organizations."
+                  "detail": "No organization was found with this ID. List your organizations to find a valid ID."
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
