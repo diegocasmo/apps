@@ -59,7 +59,7 @@ Each app defines its tables in `src/schema.ts`. Apply its migrations with `db:mi
 
 Each app signs people in with Google through [Better Auth](https://better-auth.com/docs/authentication/google), set up in [packages/auth](packages/auth). It asks Google only for `openid` and `email`: who the person is and how to reach them. Its tables, written by that package's `auth:generate` script, reach each app through the app's `src/schema.ts`. The [organization and membership tables](packages/auth/src/organization.ts) are written by hand and reach each app the same way.
 
-Under `next dev`, `/app` also offers **Sign in locally**: type any email to become that user, no Google needed. It isn't part of a production build.
+Under `next dev`, `/` and `/app` also offer **Sign in locally**: type any email to become that user, no Google needed. It isn't part of a production build.
 
 [Google requires](https://developers.google.com/identity/protocols/oauth2/policies) a separate Google Cloud project for each deployment tier, and each product gets its own. Create its web client as [Better Auth describes](https://better-auth.com/docs/authentication/google), with `<origin>/api/auth/callback/google` as the redirect URI, and never add a local URL to a production project.
 

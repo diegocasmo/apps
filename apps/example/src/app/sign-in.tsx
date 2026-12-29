@@ -4,8 +4,10 @@ import { localSignInBody } from "@apps/auth/local-sign-in-body"
 import { FormError } from "@apps/ui/components/form-error"
 import { SubmitButton } from "@apps/ui/components/submit-button"
 import { TextField } from "@apps/ui/components/text-field"
+import Image from "next/image"
 import { useActionState } from "react"
 import { authClient } from "../auth-client"
+import googleG from "./google-g.png"
 
 async function signInWithGoogle() {
   const { error } = await authClient.signIn
@@ -67,7 +69,11 @@ function GoogleSignIn() {
   const [error, action] = useActionState(signInWithGoogle, undefined)
   return (
     <form action={action}>
-      <SubmitButton>Sign in with Google</SubmitButton>
+      {/* Google's colors, not ours: https://developers.google.com/identity/branding-guidelines */}
+      <SubmitButton className="gap-2.5 border-[light-dark(#747775,#8e918f)] bg-[light-dark(#fff,#131314)] px-3 text-sm text-[light-dark(#1f1f1f,#e3e3e3)] data-disabled:bg-[light-dark(#fff,#131314)]">
+        <Image src={googleG} alt="" width={20} height={20} />
+        Sign in with Google
+      </SubmitButton>
       {error && <FormError>{error}</FormError>}
     </form>
   )

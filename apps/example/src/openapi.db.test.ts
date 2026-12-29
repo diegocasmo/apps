@@ -4,8 +4,10 @@ import { assert, expect, test } from "vitest"
 import { z } from "zod"
 import { GET, POST } from "./app/api/v1/[...path]/route"
 import { GET as getCatalog } from "./app/.well-known/api-catalog/route"
+import { GET as getMcpResource } from "./app/.well-known/oauth-protected-resource/mcp/route"
 import { GET as getBundle } from "./app/docs/redoc.js/route"
 import { GET as getDocs } from "./app/docs/route"
+import { GET as getLlmsTxt } from "./app/llms.txt/route"
 import { api } from "./api"
 import { env } from "./env"
 
@@ -144,4 +146,17 @@ test("the API catalog links to this app's API, its document and its docs", async
       },
     ],
   })
+})
+
+test("llms.txt points only to the API's public pages and the served MCP address", async () => {
+  const text = await getLlmsTxt().text()
+  const { resource } = await getMcpResource().json()
+  const docs = `${env.appOrigin}/docs`
+  const urls = new Set(Array.from(text.matchAll(/https?:[^\s),]+/g), ([found]) => found))
+  expect(urls).toEqual(new Set([url, docs, resource]))
+
+  expect(text).toContain(
+    `claude mcp add --transport http example ${resource} && claude mcp login example\n`,
+  )
+  expect(text).toContain(`codex mcp add example --url ${resource} && codex mcp login example\n`)
 })

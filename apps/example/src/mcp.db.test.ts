@@ -7,6 +7,7 @@ import { GET as protectedResource } from "./app/.well-known/oauth-protected-reso
 import { GET as apiGet } from "./app/api/v1/[...path]/route"
 import Consent from "./app/consent/page"
 import { POST } from "./app/mcp/route"
+import Home from "./app/page"
 import { api } from "./api"
 import { getDb } from "./db"
 import { env } from "./env"
@@ -313,6 +314,15 @@ test("server code calls the API as the owner it verified, and an HTTP request ca
   // Next passes a second argument to every route.
   const context = { params: Promise.resolve({ path: ["organizations"] }), userId: owner.userId }
   expect((await Reflect.apply(apiGet, undefined, [new Request(url), context])).status).toBe(401)
+})
+
+test("the homepage preview names only tools this app serves", async () => {
+  const { access_token } = await connect((await signedIn()).cookie)
+  const tools = await (await listTools(bearer(access_token))).text()
+  const html = await new Response((await prerender(Home())).prelude).text()
+  const named = Array.from(html.matchAll(/<code[^>]*>(\w+)</g), ([, name]) => name)
+  expect(named).not.toEqual([])
+  for (const name of named) expect(tools).toContain(`"name":"${name}"`)
 })
 
 test("the approval page names the client's host and where its approval goes", async () => {

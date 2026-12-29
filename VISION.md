@@ -22,6 +22,7 @@ Each app serves these paths on one host.
 | `/app`                     | Use the product in a browser.                                                     |
 | `/api/{version}`           | Use the product directly over HTTP.                                               |
 | `/docs`                    | Read how to call the API, without signing in.                                     |
+| `/llms.txt`                | Find the API and how to connect over MCP, written for agents, without signing in. |
 | `/.well-known/api-catalog` | Find the API, its OpenAPI document and its docs, without signing in.              |
 | `/.well-known/oauth-*`     | Find how an MCP client gets permission, without signing in.                       |
 | `/api/auth`                | Sign in and out of the browser and approve clients, following OAuth. Unversioned. |
