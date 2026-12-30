@@ -33,5 +33,8 @@ test("a signed-in owner gets their organization, connected clients and sign-out"
 
 test("a failure is in the title, which screen readers read on load", async () => {
   const searchParams = Promise.resolve({ error: "injected" })
-  expect(await generateMetadata({ searchParams })).toEqual({ title: "Something went wrong" })
+  expect(await generateMetadata({ searchParams })).toEqual({
+    title: "Something went wrong",
+    robots: { index: false },
+  })
 })
