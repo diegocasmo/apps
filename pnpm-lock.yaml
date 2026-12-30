@@ -193,8 +193,8 @@ catalogs:
       specifier: 1.7.32
       version: 1.7.32
     '@hono/zod-openapi':
-      specifier: 1.7.1
-      version: 1.7.1
+      specifier: 1.7.2
+      version: 1.7.2
     '@hookform/resolvers':
       specifier: 7.0.37
       version: 7.0.37
@@ -205,8 +205,8 @@ catalogs:
       specifier: 4.3.5
       version: 4.3.5
     '@tanstack/react-query':
-      specifier: 5.108.11
-      version: 5.108.11
+      specifier: 5.109.0
+      version: 5.109.0
     '@testing-library/dom':
       specifier: 10.4.2
       version: 10.4.2
@@ -358,7 +358,7 @@ importers:
         version: 7.0.37(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
       '@tanstack/react-query':
         specifier: 'catalog:'
-        version: 5.108.11(@types/react@19.3.4)(react@19.3.1)
+        version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
       better-auth:
         specifier: 'catalog:'
         version: 1.7.32(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(next@16.5.3(@babel/core@7.29.20)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))
@@ -425,10 +425,10 @@ importers:
         version: link:../auth
       '@hono/zod-openapi':
         specifier: 'catalog:'
-        version: 1.7.1(hono@5.0.6)(zod@4.6.7)
+        version: 1.7.2(hono@5.0.6)(zod@4.6.7)
       '@tanstack/react-query':
         specifier: 'catalog:'
-        version: 5.108.11(@types/react@19.3.4)(react@19.3.1)
+        version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
@@ -1389,8 +1389,8 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@hono/zod-openapi@1.7.1':
-    resolution: {integrity: sha512-gUPCziW7Aq+t2W1axxj4q6KtJGTiRCuNVEf0WIofAbgFKmyorBWXxpgxfbaHosbWkQZDGmXJ0Rd53swdD1lvkA==}
+  '@hono/zod-openapi@1.7.2':
+    resolution: {integrity: sha512-1a+1zbc+QOG+oTqyHcG/WYz62p4nV9AWJgCAfx2m0WgACX1ZzIMztTNVk3LzcwboNF6gjkumwDNbEnfA2jUJ5w==}
     engines: {node: '>=16.0.0'}
     peerDependencies:
       hono: '>=4.13.18'
@@ -2395,11 +2395,11 @@ packages:
   '@tailwindcss/turbopack@4.3.5':
     resolution: {integrity: sha512-0f0rOTyz4yGtPzpSiIP3ppAaYtMnQbGnEsHPGK4Yy8wNbE4xZWlNPjWtD6oyXvQZTg2N0XF4BZEhfsgvJe889g==}
 
-  '@tanstack/query-core@5.108.11':
-    resolution: {integrity: sha512-+sNEl9tmsH9Zb2uQYH72ykLzINthofxFpaJP0F4vXpER7ok+EDXeJDq4bv50rMEpADd/RsTWuVkFecUOmnfbhQ==}
+  '@tanstack/query-core@5.109.0':
+    resolution: {integrity: sha512-D4HU6uqb2+PQfew0sr2nPJNrN3r10DNohrrlRoqaPXu8UznIt0VlIpfVRAlihfnmt3J0clIc/inD5qja5c2Weg==}
 
-  '@tanstack/react-query@5.108.11':
-    resolution: {integrity: sha512-ehgquVaqgCi8s+HfFvqKx/EZkiO3+RdO969OsdRI5EyIN1jiHXRGymWcGyOapIaP+573eNsqOaNwzprciAKJNg==}
+  '@tanstack/react-query@5.109.0':
+    resolution: {integrity: sha512-qjyRLMe2kAm2yfoKdj+epKcQ/OcFggVDvDAr1MHxrOnoRKTx9oHqdynnVXjuIG8NsP861td1QvwD4OTesUSdwg==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -4409,7 +4409,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@hono/zod-openapi@1.7.1(hono@5.0.6)(zod@4.6.7)':
+  '@hono/zod-openapi@1.7.2(hono@5.0.6)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.3.0(zod@4.6.7)
       '@hono/zod-validator': 0.9.3(hono@5.0.6)(zod@4.6.7)
@@ -4972,11 +4972,11 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
 
-  '@tanstack/query-core@5.108.11': {}
+  '@tanstack/query-core@5.109.0': {}
 
-  '@tanstack/react-query@5.108.11(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query@5.109.0(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.11
+      '@tanstack/query-core': 5.109.0
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
