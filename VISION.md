@@ -16,17 +16,18 @@ Host each app as its own Vercel project, next to its Neon database, created thro
 
 Each app serves these paths on one host.
 
-| Path                       | Purpose                                                                           |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `/`                        | Public homepage with a product preview and sign-up.                               |
-| `/app`                     | Use the product in a browser.                                                     |
-| `/api/{version}`           | Use the product directly over HTTP.                                               |
-| `/docs`                    | Read how to call the API, without signing in.                                     |
-| `/llms.txt`                | Find the API and how to connect over MCP, written for agents, without signing in. |
-| `/.well-known/api-catalog` | Find the API, its OpenAPI document and its docs, without signing in.              |
-| `/.well-known/oauth-*`     | Find how an MCP client gets permission, without signing in.                       |
-| `/api/auth`                | Sign in and out of the browser and approve clients, following OAuth. Unversioned. |
-| `/mcp`                     | Use the product through the Model Context Protocol (MCP).                         |
+| Path                          | Purpose                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| `/`                           | Public homepage with a product preview and sign-up.                               |
+| `/app`                        | Use the product in a browser.                                                     |
+| `/api/{version}`              | Use the product directly over HTTP.                                               |
+| `/docs`                       | Read how to call the API, without signing in.                                     |
+| `/llms.txt`                   | Find the API and how to connect over MCP, written for agents, without signing in. |
+| `/robots.txt`, `/sitemap.xml` | Find the public pages for people, `/` and `/docs`.                                |
+| `/.well-known/api-catalog`    | Find the API, its OpenAPI document and its docs, without signing in.              |
+| `/.well-known/oauth-*`        | Find how an MCP client gets permission, without signing in.                       |
+| `/api/auth`                   | Sign in and out of the browser and approve clients, following OAuth. Unversioned. |
+| `/mcp`                        | Use the product through the Model Context Protocol (MCP).                         |
 
 The web app, MCP and direct clients use the same HTTP API for every product operation.
 

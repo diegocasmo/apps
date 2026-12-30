@@ -5,6 +5,7 @@ import { FormError } from "@apps/ui/components/form-error"
 import { List } from "@apps/ui/components/list"
 import { getAuth } from "../../auth"
 import { getDb } from "../../db"
+import { product } from "../../product"
 import { Disconnect } from "../disconnect"
 import { SignIn } from "../sign-in"
 import { Organization } from "./organization"
@@ -13,7 +14,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 // Screen readers read the title on load, but skip an alert that is already on the page.
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  return "error" in (await searchParams) ? { title: "Something went wrong" } : {}
+  const robots = { index: false }
+  return "error" in (await searchParams) ? { title: "Something went wrong", robots } : { robots }
 }
 
 export default async function App({ searchParams }: Props) {
@@ -28,7 +30,7 @@ export default async function App({ searchParams }: Props) {
   const failed = "error" in (await searchParams)
   return (
     <main>
-      <h1>Example</h1>
+      <h1>{product.name}</h1>
       {failed && <FormError>Something went wrong. Try again.</FormError>}
       <SignIn email={session?.user.email} />
       {session && (
