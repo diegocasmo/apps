@@ -192,7 +192,7 @@ export function createApi({ title, appOrigin, authenticate, db }: ApiSettings) {
     if (error instanceof HTTPException && error.status === 415) {
       return problemJson(unsupportedMediaTypeProblem)
     }
-    // Only the name: a database error's message carries its query and values.
+    // Only the name: an error's message can carry private request contents.
     console.error("API request failed:", error.name)
     return problemJson(serverErrorProblem)
   })

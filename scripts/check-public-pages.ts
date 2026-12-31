@@ -1,12 +1,10 @@
-import { spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
-import { once } from "node:events"
 import { globSync, readFileSync } from "node:fs"
 import { dirname } from "node:path"
-import { createInterface } from "node:readline"
 import { parseEnv } from "node:util"
 import { z } from "zod"
 import { origin as originSchema, read } from "../packages/env/src/index.ts"
+import { startApp } from "./start-app.ts"
 
 for (const app of globSync("apps/*/package.json").map((path) => dirname(path))) {
   const settings = parseEnv(readFileSync(`${app}/.env.example`, "utf8"))
@@ -20,35 +18,14 @@ for (const app of globSync("apps/*/package.json").map((path) => dirname(path))) 
         : value || randomBytes(32).toString("hex"),
     ]),
   )
-  const server = spawn(
-    process.execPath,
-    ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "0"],
-    {
-      cwd: app,
-      env: { ...env, NEXT_TELEMETRY_DISABLED: "1" },
-      stdio: ["ignore", "pipe", "pipe"],
-      timeout: 60_000,
-      killSignal: "SIGKILL",
-    },
-  )
-  const exited = once(server, "exit")
-  let log = ""
-  server.stderr.on("data", (chunk) => (log += chunk))
   const problems: string[] = []
+  const server = await startApp(app, env)
   try {
-    let local: string | undefined
-    for await (const line of createInterface({ input: server.stdout })) {
-      log += `${line}\n`
-      local ??= /Local:\s+(http:\S+)/.exec(line)?.[1]
-      if (line.includes("Ready")) break
-    }
-    if (!local) throw new Error("the server didn't start")
-    problems.push(...(await check(app, origin, local)))
+    problems.push(...(await check(app, origin, server.url)))
   } catch (error) {
-    problems.push(`${String(error)}\n${log}`)
+    problems.push(`${String(error)}\n${server.log()}`)
   } finally {
-    server.kill()
-    await exited
+    await server.stop()
   }
   if (problems.length > 0) {
     console.error(problems.map((problem) => `${app}: ${problem}`).join("\n"))
@@ -58,6 +35,9 @@ for (const app of globSync("apps/*/package.json").map((path) => dirname(path))) 
 
 async function check(app: string, origin: string, local: string) {
   const problems: string[] = []
+  const scripts = globSync(`${app}/.next/static/**/*.js`).map((path) => readFileSync(path, "utf8"))
+  if (scripts.some((script) => script.includes("/sign-in/local")))
+    problems.push("the local sign-in form must not be in a production build")
   const get = async (path: string) => {
     const response = await fetch(new URL(path, local), {
       // Next streams slow metadata into the body, except for clients like this one.

@@ -38,7 +38,9 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "axe-core": "catalog:",
     "jsdom": "catalog:",
+    "playwright-core": "catalog:",
     "redoc": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

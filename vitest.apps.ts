@@ -33,7 +33,7 @@ export default defineConfig({
           name: "client",
           environment: "jsdom",
           include: ["src/**/*.test.{ts,tsx}"],
-          exclude: [...configDefaults.exclude, "src/**/*.{server,db}.test.{ts,tsx}"],
+          exclude: [...configDefaults.exclude, "src/**/*.{server,db,browser}.test.{ts,tsx}"],
           // React Testing Library only cleans up between tests when afterEach is global.
           globals: true,
           setupFiles: [fileURLToPath(new URL("test/no-console-errors.ts", import.meta.url))],
@@ -50,6 +50,16 @@ export default defineConfig({
           name: "db",
           include: ["src/**/*.db.test.{ts,tsx}"],
           setupFiles: ["@apps/db/test-database"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          ...server,
+          name: "browser",
+          include: ["src/**/*.browser.test.ts"],
+          setupFiles: ["@apps/db/test-database"],
+          testTimeout: 30_000,
         },
       },
     ],

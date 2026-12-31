@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
       # The runner image ships its own Node, so fail if it wins over mise.toml.
       - name: Use tools from mise.toml
         run: |
@@ -45,6 +45,9 @@ jobs:
         run: pnpm run test
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run build
+      # Uses the runner's own Chrome and the build above.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run test:browser
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         name: Check the OpenAPI documents
         env:
