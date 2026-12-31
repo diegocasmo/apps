@@ -8,7 +8,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
-    "./development": "./src/development.ts",
     "./local-sign-in-body": "./src/local-sign-in-body.ts",
     "./organization": "./src/organization.ts"
   },

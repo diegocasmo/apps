@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest"
 import { SignIn } from "../sign-in"
 import { Organization } from "./organization"
 
@@ -28,12 +28,15 @@ test("a failed load says so, and one retry at a time shows the name", async () =
   expect((await screen.findByRole("alert")).textContent).toBe("Not now.")
 
   const button = screen.getByRole<HTMLButtonElement>("button", { name: "Try again" })
+  act(() => button.focus())
   fireEvent.click(button)
   fireEvent.click(button)
   await waitFor(() => expect(button.ariaDisabled).toBe("true"))
   expect(screen.queryByRole("alert")).toBeNull()
   retry.resolve(list("Acme"))
-  expect((await nameField()).value).toBe("Acme")
+  const input = await nameField()
+  expect(input.value).toBe("Acme")
+  expect(document.activeElement).toBe(input)
   expect(send.mock.calls.map(([path]) => path)).toEqual(Array(2).fill("/api/v1/organizations"))
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
 })
@@ -79,6 +82,22 @@ test("returning to the tab does not load again", async () => {
   await nameField()
   await act(async () => window.dispatchEvent(new Event("visibilitychange")))
   expect(send).toHaveBeenCalledTimes(1)
+})
+
+test("a load that gets no answer ends in an error and a retry", async () => {
+  const deadline = new AbortController()
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal)
+  onTestFinished(() => timeout.mockRestore())
+  send.mockImplementation(
+    (_, init) =>
+      new Promise((_, reject) =>
+        init?.signal?.addEventListener("abort", () => reject(new Error("timeout"))),
+      ),
+  )
+  render(<Organization />)
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+  deadline.abort()
+  expect((await screen.findByRole("alert")).textContent).toContain("Try again.")
 })
 
 test("an owner without an organization is told so", async () => {
@@ -146,6 +165,7 @@ test("a failed save keeps the typed name, and one retry at a time saves it", asy
   fireEvent.click(saveButton())
   expect(saveButton().ariaDisabled).toBe("true")
   expect(input.readOnly).toBe(true)
+  expect(screen.getByText("Saving…")).toBeTruthy()
   expect(screen.queryByRole("alert")).toBeNull()
   retry.resolve(Response.json({ id, name: "Acme Labs" }))
   expect(await screen.findByText("Saved.")).toBeTruthy()
@@ -209,12 +229,12 @@ test("a slow save does not hold back a failed sign-out", async () => {
   expect(screen.getByRole("alert").textContent).toBe("Sign-out failed.")
 })
 
-test("a save after the session ended elsewhere reloads the page", async () => {
-  const reload = vi.fn()
-  vi.stubGlobal("location", { reload })
+test("a save after the session ended elsewhere leaves the page and says so", async () => {
+  const replace = vi.fn()
+  vi.stubGlobal("location", { replace })
   send.mockResolvedValueOnce(list("Acme")).mockResolvedValueOnce(problem(401))
   render(<Organization />)
   await nameField()
   fireEvent.click(saveButton())
-  await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith("/app?error=session_ended"))
 })

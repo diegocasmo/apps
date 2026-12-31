@@ -34,6 +34,7 @@ function Organizations() {
     // organization under the old owner's email.
     staleTime: Infinity,
   })
+  const [retryHasFocus, setRetryHasFocus] = useState(false)
   return (
     <>
       <h2>Organization</h2>
@@ -41,8 +42,8 @@ function Organizations() {
         {!data && !error && "Loading…"}
         {data?.items.length === 0 && "No organization found."}
       </output>
-      {data?.items.map(({ id, name }) => (
-        <NameForm key={id} id={id} savedName={name} />
+      {data?.items.map(({ id, name }, index) => (
+        <NameForm key={id} id={id} savedName={name} takeFocus={retryHasFocus && index === 0} />
       ))}
       {/* A retry clears the error, and the button must stay to keep keyboard focus. */}
       {!data && errorUpdateCount > 0 && (
@@ -52,6 +53,8 @@ function Organizations() {
           <Button
             disabled={isFetching}
             focusableWhenDisabled
+            onFocus={() => setRetryHasFocus(true)}
+            onBlur={() => setRetryHasFocus(false)}
             onClick={() => void refetch({ cancelRefetch: false })}
           >
             Try again
@@ -62,7 +65,9 @@ function Organizations() {
   )
 }
 
-function NameForm({ id, savedName }: { id: string; savedName: string }) {
+type NameFormProps = { id: string; savedName: string; takeFocus: boolean }
+
+function NameForm({ id, savedName, takeFocus }: NameFormProps) {
   const form = useForm({
     resolver: zodResolver(organizationUpdate),
     defaultValues: { name: savedName },
@@ -89,13 +94,18 @@ function NameForm({ id, savedName }: { id: string; savedName: string }) {
         label="Name"
         error={errors.name?.message}
         autoComplete="organization"
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- Only takes over from "Try again", which is removed once the name loads
+        autoFocus={takeFocus}
         readOnly={isSubmitting}
         required
       />
       <Button type="submit" disabled={isSubmitting} focusableWhenDisabled>
         Save
       </Button>
-      <output>{isSubmitSuccessful && !isDirty && !isSubmitting && "Saved."}</output>
+      <output>
+        {isSubmitting && "Saving…"}
+        {isSubmitSuccessful && !isDirty && !isSubmitting && "Saved."}
+      </output>
       {errors.root?.api && !isSubmitting && <FormError>{errors.root.api.message}</FormError>}
     </form>
   )
