@@ -67,12 +67,6 @@ for (const { name, folderMillis } of pending)
       `${name} is older than the last migration applied, so Drizzle would skip it. ${regenerate}${rebuild}`,
     )
 
-try {
-  await migrate(drizzle({ client }), { migrationsFolder: config.out })
-} catch (error) {
-  if (!(error instanceof Error)) throw error
-  // Leave out the error's detail: it can hold a whole row, such as a session and its token.
-  stop(`${error.message}\n${error.cause instanceof Error ? error.cause.message : ""}`)
-}
+await migrate(drizzle({ client }), { migrationsFolder: config.out })
 console.log(`db:migrate: applied ${pending.length}`)
 await client.end()

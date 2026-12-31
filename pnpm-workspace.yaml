@@ -60,3 +60,8 @@ minimumReleaseAgeExclude:
 # esbuild arrives with drizzle-kit, which works without its install script.
 allowBuilds:
   esbuild: false
+
+# Drizzle's errors carry the query's values, such as session tokens, into every log. Its 1.0 drops
+# them but still keeps the Postgres text that can quote them.
+patchedDependencies:
+  drizzle-orm@0.45.4: patches/drizzle-orm@0.45.4.patch

@@ -58,11 +58,12 @@ test("refuses a history it can't apply safely, and changes nothing", async () =>
   expect(rows).toEqual([{ unsafe: null }])
 })
 
-test("a failed migration prints the Postgres error without the row, and applies nothing", async () => {
+test("a failed migration prints the Postgres error code without the row, and applies nothing", async () => {
   add("first", future, "create table half_done (token text, id int not null)")
   add("second", future + 1, "insert into half_done select 'sec' || 'ret'")
   const error = await run().catch(String)
-  expect(error).toContain('null value in column "id"')
+  expect(error).toContain("code: '23502'")
+  expect(error).toContain("column: 'id'")
   expect(error).not.toContain("secret")
   const { rows } = await db.execute(sql`select to_regclass('half_done') as half_done`)
   expect(rows).toEqual([{ half_done: null }])
