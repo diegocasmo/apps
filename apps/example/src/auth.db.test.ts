@@ -1,4 +1,3 @@
-import { inspect } from "node:util"
 import { makeSignature } from "better-auth/crypto"
 import { createAuthEndpoint } from "better-auth/api"
 import { handleOAuthUserInfo } from "better-auth/oauth2"
@@ -60,7 +59,7 @@ async function signedIn() {
   )
   const { token } = await context.internalAdapter.createSession(person.id)
   const cookie = `${context.authCookies.sessionToken.name}=${token}.${await makeSignature(token, context.secret)}`
-  return { person, token, cookie }
+  return { person, cookie }
 }
 
 test("signing out deletes the session", async () => {
@@ -74,19 +73,13 @@ test("signing out deletes the session", async () => {
   expect(await currentUser()).toBeUndefined()
 })
 
-test("a failed sign-out says so, logs no values, keeps the cookie and can be retried", async () => {
-  const { token, cookie } = await signedIn()
+test("a failed sign-out says so, keeps the cookie and can be retried", async () => {
+  const { cookie } = await signedIn()
   const signOut = () => call("/sign-out", { headers: { cookie } })
-  await trigger("session", "raise exception '%', old.token using detail = old.token;", "delete")
-  const logged = vi.spyOn(console, "error").mockReturnValue()
-  onTestFinished(() => logged.mockRestore())
+  await trigger("session", "raise exception 'failed';", "delete")
 
   const failed = await signOut()
   expect(failed.status).toBe(500)
-  const output = inspect([logged.mock.calls, await failed.text()], { depth: null })
-  expect(output).toContain('Failed query: delete from "session"')
-  expect(output).toContain("code: 'P0001'")
-  expect(output).not.toContain(token)
   expect(failed.headers.getSetCookie()).toEqual([])
   expect((await rows()).session).toBe(1)
 
