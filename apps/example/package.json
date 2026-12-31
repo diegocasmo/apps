@@ -22,6 +22,7 @@
     "@tanstack/react-query": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
+    "hono": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
@@ -37,7 +38,9 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "axe-core": "catalog:",
     "jsdom": "catalog:",
+    "playwright-core": "catalog:",
     "redoc": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

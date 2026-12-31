@@ -1,9 +1,12 @@
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider"
+import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { getAuth } from "../../auth"
 import { Approve } from "./approve"
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+
+export const metadata: Metadata = { robots: { index: false } }
 
 export default async function Consent({ searchParams }: Props) {
   const requestHeaders = await headers()

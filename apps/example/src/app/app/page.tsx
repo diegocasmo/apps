@@ -2,18 +2,27 @@ import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { connectionsOf } from "@apps/auth"
 import { FormError } from "@apps/ui/components/form-error"
-import { List } from "@apps/ui/components/list"
 import { getAuth } from "../../auth"
 import { getDb } from "../../db"
-import { Disconnect } from "../disconnect"
+import { product } from "../../product"
 import { SignIn } from "../sign-in"
+import { ConnectedClients } from "./connected-clients"
 import { Organization } from "./organization"
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
+// Anyone can link here with an error of their choosing, so never show its text.
+function failureIn({ error }: Awaited<Props["searchParams"]>) {
+  if (error === undefined) return undefined
+  return error === "session_ended"
+    ? { title: "Your session ended", text: "Nothing was saved. Sign in and try again." }
+    : { title: "Something went wrong", text: "Try again." }
+}
+
 // Screen readers read the title on load, but skip an alert that is already on the page.
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  return "error" in (await searchParams) ? { title: "Something went wrong" } : {}
+  const title = failureIn(await searchParams)?.title
+  return { robots: { index: false }, ...(title && { title }) }
 }
 
 export default async function App({ searchParams }: Props) {
@@ -24,42 +33,25 @@ export default async function App({ searchParams }: Props) {
     headers: requestHeaders,
     query: { disableRefresh: true },
   })
-  // Anyone can link here with an error of their choosing, so never show its text.
-  const failed = "error" in (await searchParams)
+  const failure = failureIn(await searchParams)
   return (
     <main>
-      <h1>Example</h1>
-      {failed && <FormError>Something went wrong. Try again.</FormError>}
+      <h1>{product.name}</h1>
+      {failure && (
+        <FormError>
+          {failure.title}. {failure.text}
+        </FormError>
+      )}
       <SignIn email={session?.user.email} />
       {session && (
         <>
           <Organization key={session.user.id} />
-          <h2 id="connected-clients">Connected clients</h2>
-          <Connections userId={session.user.id} />
+          <ConnectedClients
+            key={`clients-${session.user.id}`}
+            clients={await connectionsOf(getDb(), session.user.id)}
+          />
         </>
       )}
     </main>
-  )
-}
-
-async function Connections({ userId }: { userId: string }) {
-  const items = await connectionsOf(getDb(), userId)
-  if (items.length === 0) return <p>No connected clients.</p>
-  return (
-    <>
-      <p>Disconnecting a client ends its access right away, wherever it runs.</p>
-      <List className="grid gap-4">
-        {items.map(({ clientId, name, approvedAt }) => (
-          <li key={clientId} className="grid justify-items-center gap-2">
-            <span>
-              {/* Clients pick their own names, so two can share one; only the ID tells them apart. */}
-              <bdi>{name}</bdi> <code>{clientId}</code>, approved{" "}
-              {approvedAt.toISOString().slice(0, 10)}.
-            </span>
-            <Disconnect clientId={clientId} />
-          </li>
-        ))}
-      </List>
-    </>
   )
 }

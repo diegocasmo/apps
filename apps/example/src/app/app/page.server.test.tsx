@@ -31,7 +31,15 @@ test("a signed-in owner gets their organization, connected clients and sign-out"
   expect(page).toContain("Something went wrong")
 })
 
+test("a session that ended says nothing was saved", async () => {
+  getSession.mockResolvedValue(null)
+  expect(await html({ error: "session_ended" })).toContain("Nothing was saved.")
+})
+
 test("a failure is in the title, which screen readers read on load", async () => {
   const searchParams = Promise.resolve({ error: "injected" })
-  expect(await generateMetadata({ searchParams })).toEqual({ title: "Something went wrong" })
+  expect(await generateMetadata({ searchParams })).toEqual({
+    title: "Something went wrong",
+    robots: { index: false },
+  })
 })
