@@ -46,7 +46,7 @@ Each app reads its settings only in `src/env.ts`, using the checks in [packages/
 
 Each app has its own PostgreSQL database, using the client in [packages/db](packages/db). `db:start` runs the PostgreSQL pinned in `mise.toml`, shared by every worktree, with a database for each app that its `.env.example` points to. In production, each app uses its own Neon database, created in Vercel under Storage and connected to the app's Vercel project.
 
-The root `test` script runs `db:start` first. Each app's `vitest.config.ts` re-exports [the shared test config](vitest.apps.ts). There, every `*.db.test.ts` file gets its own empty, migrated database from [a shared setup file](packages/db/src/test-database.ts), which refuses any other database while tests run. `*.server.test.ts` files run in Node, and other tests in a browser-like DOM.
+The root `test` script runs `db:start` first. Each app's `vitest.config.ts` re-exports [the shared test config](vitest.apps.ts). There, every `*.db.test.ts` and `*.browser.test.ts` file gets its own empty, migrated database from [a shared setup file](packages/db/src/test-database.ts), which refuses any other database while tests run. `*.server.test.ts` files run in Node. `*.browser.test.ts` files drive the last `build` in your installed Chrome and run only with the root `test:browser` script. Other tests run in a browser-like DOM.
 
 Give every table we create a `uuid` primary key that defaults to `pg_catalog.uuidv7()`, so new rows stay together in the index. Leave IDs from other services, secrets and the IDs Better Auth supplies itself unchanged.
 

@@ -1,11 +1,8 @@
 "use client"
-import { isDevelopment } from "@apps/auth/development"
-import { localSignInBody } from "@apps/auth/local-sign-in-body"
 import { FormError } from "@apps/ui/components/form-error"
 import { SubmitButton } from "@apps/ui/components/submit-button"
-import { TextField } from "@apps/ui/components/text-field"
 import Image from "next/image"
-import { useActionState } from "react"
+import { lazy, useActionState } from "react"
 import { authClient } from "../auth-client"
 import googleG from "./google-g.png"
 
@@ -28,42 +25,10 @@ async function signOutHere() {
   return undefined
 }
 
-type LocalSignInState = { email: string; invalid?: string; error?: string }
-
-async function signInLocally(_: LocalSignInState, form: FormData): Promise<LocalSignInState> {
-  const typed = form.get("email")
-  const parsed = localSignInBody.safeParse({ email: typed })
-  if (!parsed.success) {
-    const invalid = parsed.error.issues.map((issue) => issue.message).join(" ")
-    return { email: typeof typed === "string" ? typed : "", invalid }
-  }
-  const { email } = parsed.data
-  const { data, error } = await authClient
-    .$fetch<{ redirect?: boolean }>("/sign-in/local", { method: "POST", body: { email } })
-    .catch(() => ({ data: null, error: { message: undefined } }))
-  if (error) return { email, error: error.message ?? "Sign-in failed." }
-  if (!data?.redirect) location.replace("/app")
-  return { email }
-}
-
-function LocalSignIn() {
-  const [state, action] = useActionState(signInLocally, { email: "dev@example.test" })
-  return (
-    <form action={action} className="grid w-full max-w-xs gap-3">
-      <TextField
-        label="Email"
-        error={state.invalid}
-        name="email"
-        type="email"
-        autoComplete="email"
-        defaultValue={state.email}
-        required
-      />
-      <SubmitButton variant="outline">Sign in locally</SubmitButton>
-      {state.error && <FormError>{state.error}</FormError>}
-    </form>
-  )
-}
+// Only this literal, written here, keeps the form's file out of a production build.
+const LocalSignIn =
+  // oxlint-disable-next-line node/no-process-env
+  process.env.NODE_ENV === "development" ? lazy(() => import("./local-sign-in")) : undefined
 
 function GoogleSignIn() {
   const [error, action] = useActionState(signInWithGoogle, undefined)
@@ -94,7 +59,7 @@ export function SignIn({ email }: { email: string | undefined }) {
     return (
       <>
         <GoogleSignIn />
-        {isDevelopment() && <LocalSignIn />}
+        {LocalSignIn && <LocalSignIn />}
       </>
     )
   }

@@ -45,6 +45,9 @@ jobs:
         run: pnpm run test
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run build
+      # Uses the runner's own Chrome and the build above.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm run test:browser
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         name: Check the OpenAPI documents
         env:
