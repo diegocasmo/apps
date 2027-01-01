@@ -35,7 +35,7 @@ catalog:
   react: 19.3.1
   react-dom: 19.3.1
   react-hook-form: 7.94.0
-  redoc: 3.4.2
+  redoc: 3.5.0
   rolldown: 1.6.0
   server-only: 0.0.1
   tailwindcss: 4.3.5
