@@ -247,8 +247,8 @@ catalogs:
       specifier: 0.45.4
       version: 0.45.4
     hono:
-      specifier: 5.0.6
-      version: 5.0.6
+      specifier: 5.0.7
+      version: 5.0.7
     jsdom:
       specifier: 31.3.0
       version: 31.3.0
@@ -373,7 +373,7 @@ importers:
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
       hono:
         specifier: 'catalog:'
-        version: 5.0.6
+        version: 5.0.7
       next:
         specifier: 'catalog:'
         version: 16.5.3(@babel/core@7.29.20)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -440,7 +440,7 @@ importers:
         version: link:../auth
       '@hono/zod-openapi':
         specifier: 'catalog:'
-        version: 1.7.3(hono@5.0.6)(zod@4.6.7)
+        version: 1.7.3(hono@5.0.7)(zod@4.6.7)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
@@ -449,7 +449,7 @@ importers:
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
       hono:
         specifier: 'catalog:'
-        version: 5.0.6
+        version: 5.0.7
       react-hook-form:
         specifier: 'catalog:'
         version: 7.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -3060,8 +3060,8 @@ packages:
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
-  hono@5.0.6:
-    resolution: {integrity: sha512-1mYlei4WmYX7vg/+hN1Ok4MLmC2U6quQBOG4xBfwVIuAzmfWMckdF8N7oNqRNZrsGLF7iuhMvvxt660gf/C5SQ==}
+  hono@5.0.7:
+    resolution: {integrity: sha512-YZ0M/t5liB3gN9ik2qzVucEixBVRT/Yv3RL4WrQH+LHD1Bkxk3GKaHJ+eAj+4LtLq+2rA1Ce2tsaO2pNW3e5nQ==}
     engines: {node: '>=22.12.0'}
 
   html-encoding-sniffer@7.0.0:
@@ -4433,17 +4433,17 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@hono/zod-openapi@1.7.3(hono@5.0.6)(zod@4.6.7)':
+  '@hono/zod-openapi@1.7.3(hono@5.0.7)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.3.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.3(hono@5.0.6)(zod@4.6.7)
-      hono: 5.0.6
+      '@hono/zod-validator': 0.9.3(hono@5.0.7)(zod@4.6.7)
+      hono: 5.0.7
       openapi3-ts: 4.6.3
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.3(hono@5.0.6)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.3(hono@5.0.7)(zod@4.6.7)':
     dependencies:
-      hono: 5.0.6
+      hono: 5.0.7
       zod: 4.6.7
 
   '@hookform/resolvers@7.1.1(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
@@ -5515,7 +5515,7 @@ snapshots:
 
   graceful-fs@4.2.12: {}
 
-  hono@5.0.6: {}
+  hono@5.0.7: {}
 
   html-encoding-sniffer@7.0.0(@noble/hashes@2.5.0):
     dependencies:
