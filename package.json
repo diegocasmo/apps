@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "scripts": {
-    "lint": "oxlint && node scripts/no-javascript.ts && node scripts/check-packages.ts",
+    "lint": "oxlint && node scripts/check-action-state.ts && node scripts/no-javascript.ts && node scripts/check-packages.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "tsc -p . && pnpm -r --filter \"./packages/*\" --fail-if-no-match exec tsc -p . && pnpm -r --filter \"./apps/*\" --fail-if-no-match exec pnpm run typecheck",

@@ -33,6 +33,12 @@
           },
           {
             "name": "react",
+            "importNames": ["useActionState"],
+            "allowTypeImports": true,
+            "message": "Use useMutation from @tanstack/react-query so a slow action cannot delay another action's error. For an exception, disable this line and say why."
+          },
+          {
+            "name": "react",
             "importNames": ["useEffect", "useLayoutEffect", "useInsertionEffect"],
             "allowTypeImports": true,
             "message": "Compute it while rendering, use an event handler or load it with the app's data library. To sync with something outside React, disable this line and say why."
@@ -42,6 +48,11 @@
     ],
     "no-restricted-properties": [
       "error",
+      {
+        "object": "React",
+        "property": "useActionState",
+        "message": "Use useMutation from @tanstack/react-query so a slow action cannot delay another action's error."
+      },
       {
         "property": "useEffect",
         "message": "Compute it while rendering, use an event handler or load it with the app's data library. To sync with something outside React, disable this line and say why."

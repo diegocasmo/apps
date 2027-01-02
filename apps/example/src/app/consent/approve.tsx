@@ -1,6 +1,7 @@
 "use client"
 import { FormError } from "@apps/ui/components/form-error"
 import { SubmitButton } from "@apps/ui/components/submit-button"
+// oxlint-disable-next-line no-restricted-imports -- Allow and Deny submit the same form, the only action on this page.
 import { useActionState } from "react"
 import { authClient } from "../../auth-client"
 

@@ -1,10 +1,9 @@
 "use client"
-import { FormError } from "@apps/ui/components/form-error"
 import { List } from "@apps/ui/components/list"
-import { SubmitButton } from "@apps/ui/components/submit-button"
 import { useRouter } from "next/navigation"
-import { useActionState, useRef, useState } from "react"
+import { useRef, useState, useTransition } from "react"
 import { authClient } from "../../auth-client"
+import { AuthButton } from "./auth-button"
 
 type Client = { clientId: string; name: string | null; approvedAt: Date }
 
@@ -60,26 +59,26 @@ function ConnectedClient({ client, onDisconnect }: RowProps) {
   const { clientId, name, approvedAt } = client
   const row = useRef<HTMLLIElement>(null)
   const router = useRouter()
-  const [error, action] = useActionState(async () => {
-    const { error } = await authClient
-      .$fetch("/connections/disconnect", { method: "POST", body: { clientId } })
-      .catch(() => ({ error: { message: undefined } }))
-    if (error) return error.message ?? "Disconnect failed."
-    if (row.current) onDisconnect(row.current)
-    router.refresh()
-    return undefined
-  }, undefined)
+  const [refreshing, startTransition] = useTransition()
   return (
     <li ref={row} tabIndex={-1} className="grid justify-items-center gap-2">
       <span>
         <bdi>{name}</bdi> <code>{clientId}</code>, approved {approvedAt.toISOString().slice(0, 10)}.
       </span>
-      <form action={action}>
-        <SubmitButton aria-label={`Disconnect ${labelOf(client)}`} variant="outline">
-          Disconnect
-        </SubmitButton>
-        {error && <FormError>{error}</FormError>}
-      </form>
+      <AuthButton
+        aria-label={`Disconnect ${labelOf(client)}`}
+        disabled={refreshing}
+        request={() =>
+          authClient.$fetch("/connections/disconnect", { method: "POST", body: { clientId } })
+        }
+        failure="Disconnect failed."
+        onSuccess={() => {
+          if (row.current) onDisconnect(row.current)
+          startTransition(() => router.refresh())
+        }}
+      >
+        Disconnect
+      </AuthButton>
     </li>
   )
 }

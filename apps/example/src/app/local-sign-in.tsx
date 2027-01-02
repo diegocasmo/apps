@@ -3,6 +3,7 @@ import { localSignInBody } from "@apps/auth/local-sign-in-body"
 import { FormError } from "@apps/ui/components/form-error"
 import { SubmitButton } from "@apps/ui/components/submit-button"
 import { TextField } from "@apps/ui/components/text-field"
+// oxlint-disable-next-line no-restricted-imports -- Only in development, where the form keeps the submitted email on failure.
 import { useActionState } from "react"
 import { authClient } from "../auth-client"
 

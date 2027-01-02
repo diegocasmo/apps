@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vitest"
-import { SignIn } from "../sign-in"
+import { SignOut } from "./sign-out"
 import { Organization } from "./organization"
 
 const signOut = vi.hoisted(() => vi.fn())
@@ -41,17 +41,21 @@ test("a failed load says so, and one retry at a time shows the name", async () =
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
 })
 
+async function expectFailedSignOut() {
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }))
+  await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Sign-out failed."))
+}
+
 test("a slow load does not hold back a failed sign-out", async () => {
   send.mockReturnValue(new Promise(() => {}))
   signOut.mockResolvedValue({ error: {} })
   render(
     <>
-      <SignIn email="a@example.com" />
+      <SignOut email="a@example.com" />
       <Organization />
     </>,
   )
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign out" })))
-  expect(screen.getByRole("alert").textContent).toBe("Sign-out failed.")
+  await expectFailedSignOut()
 })
 
 test("a slow retry does not hold back a failed sign-out", async () => {
@@ -59,13 +63,12 @@ test("a slow retry does not hold back a failed sign-out", async () => {
   signOut.mockResolvedValue({ error: {} })
   render(
     <>
-      <SignIn email="a@example.com" />
+      <SignOut email="a@example.com" />
       <Organization />
     </>,
   )
   fireEvent.click(await screen.findByRole("button", { name: "Try again" }))
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign out" })))
-  expect(screen.getByRole("alert").textContent).toBe("Sign-out failed.")
+  await expectFailedSignOut()
 })
 
 test("the next owner never sees the previous owner's organization", async () => {
@@ -218,15 +221,14 @@ test("a slow save does not hold back a failed sign-out", async () => {
   signOut.mockResolvedValue({ error: {} })
   render(
     <>
-      <SignIn email="a@example.com" />
+      <SignOut email="a@example.com" />
       <Organization />
     </>,
   )
   await nameField()
   fireEvent.click(saveButton())
   await waitFor(() => expect(send).toHaveBeenCalledTimes(2))
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign out" })))
-  expect(screen.getByRole("alert").textContent).toBe("Sign-out failed.")
+  await expectFailedSignOut()
 })
 
 test("a save after the session ended elsewhere leaves the page and says so", async () => {

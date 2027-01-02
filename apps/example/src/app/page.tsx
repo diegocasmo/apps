@@ -22,7 +22,7 @@ export default function Home() {
         <p className="text-lg">
           {product.name} is a small working product. {product.description}
         </p>
-        <SignIn email={undefined} />
+        <SignIn />
         <p>
           Your first sign-in creates your account. Already have one?{" "}
           {/* A link would keep /app in memory, and Forward would show it after someone else signed in. */}

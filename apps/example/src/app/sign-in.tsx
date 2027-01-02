@@ -2,7 +2,9 @@
 import { FormError } from "@apps/ui/components/form-error"
 import { SubmitButton } from "@apps/ui/components/submit-button"
 import Image from "next/image"
-import { lazy, useActionState } from "react"
+import { lazy } from "react"
+// oxlint-disable-next-line no-restricted-imports -- Google redirects away, and production has no other sign-in form.
+import { useActionState } from "react"
 import { authClient } from "../auth-client"
 import googleG from "./google-g.png"
 
@@ -16,13 +18,6 @@ async function signInWithGoogle() {
     })
     .catch(() => ({ error: { message: undefined } }))
   return error ? (error.message ?? "Sign-in failed.") : undefined
-}
-
-async function signOutHere() {
-  const { error } = await authClient.signOut().catch(() => ({ error: { message: undefined } }))
-  if (error) return error.message ?? "Sign-out failed."
-  location.replace("/app")
-  return undefined
 }
 
 // Only this literal, written here, keeps the form's file out of a production build.
@@ -44,29 +39,11 @@ function GoogleSignIn() {
   )
 }
 
-function SignOut() {
-  const [error, action] = useActionState(signOutHere, undefined)
-  return (
-    <form action={action}>
-      <SubmitButton variant="outline">Sign out</SubmitButton>
-      {error && <FormError>{error}</FormError>}
-    </form>
-  )
-}
-
-export function SignIn({ email }: { email: string | undefined }) {
-  if (!email) {
-    return (
-      <>
-        <GoogleSignIn />
-        {LocalSignIn && <LocalSignIn />}
-      </>
-    )
-  }
+export function SignIn() {
   return (
     <>
-      <p>Signed in as {email}.</p>
-      <SignOut />
+      <GoogleSignIn />
+      {LocalSignIn && <LocalSignIn />}
     </>
   )
 }
