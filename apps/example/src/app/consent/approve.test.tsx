@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { expect, test, vi } from "vitest"
 import { Approve } from "./approve"
 
@@ -15,10 +15,13 @@ test.each([
   const buttons = screen.getAllByRole<HTMLButtonElement>("button")
 
   fireEvent.click(screen.getByRole("button", { name }))
-  expect(buttons.map((button) => button.ariaDisabled)).toEqual(["true", "true"])
   for (const button of buttons) fireEvent.click(button)
+  await waitFor(() =>
+    expect(buttons.map((button) => button.ariaDisabled)).toEqual(["true", "true"]),
+  )
   expect(consent.mock.calls).toEqual([[{ accept }]])
 
-  await act(async () => response.resolve({ error: { message: "expired" } }))
-  expect(screen.getByRole("alert").textContent).toContain("expired or failed")
+  response.resolve({ error: { message: "expired" } })
+  expect((await screen.findByRole("alert")).textContent).toContain("expired or failed")
+  expect(screen.queryByRole("button")).toBeNull()
 })

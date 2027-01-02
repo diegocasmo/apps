@@ -3,7 +3,7 @@ import { List } from "@apps/ui/components/list"
 import { useRouter } from "next/navigation"
 import { useRef, useState, useTransition } from "react"
 import { authClient } from "../../auth-client"
-import { AuthButton } from "./auth-button"
+import { AuthButton } from "../auth-button"
 
 type Client = { clientId: string; name: string | null; approvedAt: Date }
 

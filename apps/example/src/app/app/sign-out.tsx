@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import { authClient } from "../../auth-client"
-import { AuthButton } from "./auth-button"
+import { AuthButton } from "../auth-button"
 
 export function SignOut({ email }: { email: string }) {
   const [leaving, setLeaving] = useState(false)

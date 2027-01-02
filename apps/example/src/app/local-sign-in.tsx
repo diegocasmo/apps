@@ -1,45 +1,54 @@
 "use client"
 import { localSignInBody } from "@apps/auth/local-sign-in-body"
+import { Button } from "@apps/ui/components/button"
 import { FormError } from "@apps/ui/components/form-error"
-import { SubmitButton } from "@apps/ui/components/submit-button"
 import { TextField } from "@apps/ui/components/text-field"
-// oxlint-disable-next-line no-restricted-imports -- Only in development, where the form keeps the submitted email on failure.
-import { useActionState } from "react"
+import { useState, type SubmitEvent } from "react"
 import { authClient } from "../auth-client"
-
-type LocalSignInState = { email: string; invalid?: string; error?: string }
-
-async function signInLocally(_: LocalSignInState, form: FormData): Promise<LocalSignInState> {
-  const typed = form.get("email")
-  const parsed = localSignInBody.safeParse({ email: typed })
-  if (!parsed.success) {
-    const invalid = parsed.error.issues.map((issue) => issue.message).join(" ")
-    return { email: typeof typed === "string" ? typed : "", invalid }
-  }
-  const { email } = parsed.data
-  const { data, error } = await authClient
-    .$fetch<{ redirect?: boolean }>("/sign-in/local", { method: "POST", body: { email } })
-    .catch(() => ({ data: null, error: { message: undefined } }))
-  if (error) return { email, error: error.message ?? "Sign-in failed." }
-  if (!data?.redirect) location.replace("/app")
-  return { email }
-}
+import { useAuthMutation } from "./use-auth-mutation"
 
 export default function LocalSignIn() {
-  const [state, action] = useActionState(signInLocally, { email: "dev@example.test" })
+  const [invalid, setInvalid] = useState<string>()
+  const { run, isPending, error, submittedAt } = useAuthMutation({
+    request: (email: string) =>
+      authClient.$fetch<{ redirect?: boolean }>("/sign-in/local", {
+        method: "POST",
+        body: { email },
+      }),
+    failure: "Sign-in failed.",
+    onSuccess(data) {
+      if (!data?.redirect) location.replace("/app")
+    },
+  })
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const parsed = localSignInBody.safeParse({ email: form.get("email") })
+    if (!parsed.success) {
+      setInvalid(parsed.error.issues.map((issue) => issue.message).join(" "))
+      return
+    }
+    setInvalid(undefined)
+    run(parsed.data.email)
+  }
+
   return (
-    <form action={action} className="grid w-full max-w-xs gap-3">
+    <form method="post" onSubmit={submit} className="grid w-full max-w-xs gap-3">
       <TextField
         label="Email"
-        error={state.invalid}
+        error={invalid}
         name="email"
         type="email"
         autoComplete="email"
-        defaultValue={state.email}
+        defaultValue="dev@example.test"
+        readOnly={isPending}
         required
       />
-      <SubmitButton variant="outline">Sign in locally</SubmitButton>
-      {state.error && <FormError>{state.error}</FormError>}
+      <Button type="submit" variant="outline" disabled={isPending} focusableWhenDisabled>
+        Sign in locally
+      </Button>
+      {!invalid && error && <FormError key={submittedAt}>{error.message}</FormError>}
     </form>
   )
 }

@@ -34,8 +34,7 @@
           {
             "name": "react",
             "importNames": ["useActionState"],
-            "allowTypeImports": true,
-            "message": "Use useMutation from @tanstack/react-query so a slow action cannot delay another action's error. For an exception, disable this line and say why."
+            "message": "Use useMutation from @tanstack/react-query so a slow action cannot delay another action's error."
           },
           {
             "name": "react",
@@ -49,7 +48,6 @@
     "no-restricted-properties": [
       "error",
       {
-        "object": "React",
         "property": "useActionState",
         "message": "Use useMutation from @tanstack/react-query so a slow action cannot delay another action's error."
       },

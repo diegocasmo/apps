@@ -1,28 +1,31 @@
 "use client"
+import { Button } from "@apps/ui/components/button"
 import { FormError } from "@apps/ui/components/form-error"
-import { SubmitButton } from "@apps/ui/components/submit-button"
-// oxlint-disable-next-line no-restricted-imports -- Allow and Deny submit the same form, the only action on this page.
-import { useActionState } from "react"
 import { authClient } from "../../auth-client"
+import { useAuthMutation } from "../use-auth-mutation"
 
-async function answer(_: boolean, form: FormData) {
-  const accept = form.get("accept") === "true"
-  const { error } = await authClient.oauth2.consent({ accept }).catch((error) => ({ error }))
-  return Boolean(error)
-}
+const failure = "This approval expired or failed. Start again from the app."
 
 export function Approve() {
-  const [failed, action] = useActionState(answer, false)
-  if (failed)
-    return <FormError>This approval expired or failed. Start again from the app.</FormError>
+  const { run, isPending, isSuccess, error } = useAuthMutation({
+    request: (accept: boolean) => authClient.oauth2.consent({ accept }),
+    failure,
+  })
+  if (error) return <FormError>{failure}</FormError>
+  const disabled = isPending || isSuccess
   return (
-    <form action={action} className="flex justify-center gap-3">
-      <SubmitButton name="accept" value="true">
+    <div className="flex justify-center gap-3">
+      <Button disabled={disabled} focusableWhenDisabled onClick={() => run(true)}>
         Allow
-      </SubmitButton>
-      <SubmitButton variant="outline" name="accept" value="false">
+      </Button>
+      <Button
+        variant="outline"
+        disabled={disabled}
+        focusableWhenDisabled
+        onClick={() => run(false)}
+      >
         Deny
-      </SubmitButton>
-    </form>
+      </Button>
+    </div>
   )
 }
