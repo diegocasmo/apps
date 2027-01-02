@@ -6,7 +6,7 @@ catalog:
   "@better-auth/cimd": 1.7.32
   "@better-auth/oauth-provider": 1.7.32
   "@base-ui/react": 1.10.0
-  "@hono/zod-openapi": 1.7.3
+  "@hono/zod-openapi": 1.8.0
   "@hookform/resolvers": 7.1.2
   "@modelcontextprotocol/server": 2.6.0
   "@tailwindcss/turbopack": 4.3.5
