@@ -49,7 +49,6 @@ function Organizations() {
       {!data && errorUpdateCount > 0 && (
         <>
           {error && <FormError>{error.message}</FormError>}
-          {/* Not a form action: React would hold back every other one, such as a failed sign-out. */}
           <Button
             disabled={isFetching}
             focusableWhenDisabled
@@ -74,7 +73,6 @@ function NameForm({ id, savedName, takeFocus }: NameFormProps) {
   })
   const { errors, isDirty, isSubmitSuccessful, isSubmitting } = form.formState
 
-  // Not a form action: a slow save would hold back every other one, such as a failed sign-out.
   const save = form.handleSubmit(async (update) => {
     const { data, error } = await api.updateOrganization(id, update)
     if (error) return showApiError(form.setError, ["name"], error)

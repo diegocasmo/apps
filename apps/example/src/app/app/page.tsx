@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
+import { Fragment } from "react"
 import { connectionsOf } from "@apps/auth"
 import { FormError } from "@apps/ui/components/form-error"
 import { getAuth } from "../../auth"
@@ -8,6 +9,7 @@ import { product } from "../../product"
 import { SignIn } from "../sign-in"
 import { ConnectedClients } from "./connected-clients"
 import { Organization } from "./organization"
+import { SignOut } from "./sign-out"
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -42,15 +44,14 @@ export default async function App({ searchParams }: Props) {
           {failure.title}. {failure.text}
         </FormError>
       )}
-      <SignIn email={session?.user.email} />
-      {session && (
-        <>
-          <Organization key={session.user.id} />
-          <ConnectedClients
-            key={`clients-${session.user.id}`}
-            clients={await connectionsOf(getDb(), session.user.id)}
-          />
-        </>
+      {session ? (
+        <Fragment key={session.user.id}>
+          <SignOut email={session.user.email} />
+          <Organization />
+          <ConnectedClients clients={await connectionsOf(getDb(), session.user.id)} />
+        </Fragment>
+      ) : (
+        <SignIn />
       )}
     </main>
   )
