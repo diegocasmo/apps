@@ -193,8 +193,8 @@ catalogs:
       specifier: 1.7.32
       version: 1.7.32
     '@hono/zod-openapi':
-      specifier: 1.7.3
-      version: 1.7.3
+      specifier: 1.8.0
+      version: 1.8.0
     '@hookform/resolvers':
       specifier: 7.1.2
       version: 7.1.2
@@ -440,7 +440,7 @@ importers:
         version: link:../auth
       '@hono/zod-openapi':
         specifier: 'catalog:'
-        version: 1.7.3(hono@5.0.7)(zod@4.6.7)
+        version: 1.8.0(hono@5.0.7)(zod@4.6.7)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
@@ -1404,15 +1404,15 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@hono/zod-openapi@1.7.3':
-    resolution: {integrity: sha512-sz3KtEuEFM8jCo9Vi7HdT2RFF6hvv8ZWWQGw2ZmncU1BleLf42DlGg8H+xLdjmCFDuX706qYIVYa/r/3y9BoHA==}
+  '@hono/zod-openapi@1.8.0':
+    resolution: {integrity: sha512-/+oc0pSB2ZWgKr6hwGpZlR36Me3Cfo9BXDfLPS4klOFvXnmSUz6dXI7ZGrw9YbrzqsNydJx7+XUGm46sxrXONQ==}
     engines: {node: '>=16.0.0'}
     peerDependencies:
       hono: '>=4.13.18'
       zod: ^4.0.0
 
-  '@hono/zod-validator@0.9.3':
-    resolution: {integrity: sha512-QSFMEU++rM9Y8RYI1KWR7kvHEgC/uIRHsVDYijJ8I1VIyCz9H4nv/x6gC05WhYJeJ5340cgbS9HqD/cpxBv13Q==}
+  '@hono/zod-validator@0.9.4':
+    resolution: {integrity: sha512-mr9ihQFB1LDVUoU8+V4hR6aLuFar+1PnJ7kqz5jZTSs4PafDkM/80Bf2Vk0Z7hOi5SiILTZ4oah0L8J7FnoAzw==}
     peerDependencies:
       hono: '>=4.11.2'
       zod: ^3.25.0 || ^4.0.0
@@ -4433,15 +4433,15 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@hono/zod-openapi@1.7.3(hono@5.0.7)(zod@4.6.7)':
+  '@hono/zod-openapi@1.8.0(hono@5.0.7)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.3.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.3(hono@5.0.7)(zod@4.6.7)
+      '@hono/zod-validator': 0.9.4(hono@5.0.7)(zod@4.6.7)
       hono: 5.0.7
       openapi3-ts: 4.6.3
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.3(hono@5.0.7)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.4(hono@5.0.7)(zod@4.6.7)':
     dependencies:
       hono: 5.0.7
       zod: 4.6.7
