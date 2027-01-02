@@ -1,6 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":disableDependencyDashboard"],
-  "minimumReleaseAge": "2 days",
-  "prConcurrentLimit": 3
+  "extends": ["github>diegocasmo/renovate-config"]
 }
