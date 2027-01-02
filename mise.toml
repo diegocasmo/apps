@@ -2,7 +2,7 @@
 min_version = "2026.12.2"
 
 [tools]
-"github:oasdiff/oasdiff" = "1.46.0"
+"github:oasdiff/oasdiff" = "1.47.0"
 node = "26.15.1"
 pnpm = "12.31.0"
 postgres = "18.7"
